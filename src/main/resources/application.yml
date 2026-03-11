@@ -1,0 +1,14 @@
+spring:
+  application:
+    name: copybook-generator
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    mode: HTML
+    prefix: classpath:/templates/
+    suffix: .html
+
+copybook:
+  resource-root: resource
+  standard-dir: transparent_chars
+  compact-dir: dynamic_width_chars_30

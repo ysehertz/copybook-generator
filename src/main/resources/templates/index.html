@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>字帖生成器</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f5f5f5;
+            color: #222;
+        }
+
+        .page {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 32px 16px 48px;
+        }
+
+        .card {
+            background: #fff;
+            border: 1px solid #d9d9d9;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        }
+
+        h1, h2 {
+            margin-top: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            gap: 16px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        textarea, select, button {
+            width: 100%;
+            box-sizing: border-box;
+            font: inherit;
+        }
+
+        textarea, select {
+            padding: 10px 12px;
+            border: 1px solid #c7c7c7;
+            border-radius: 8px;
+            background: #fff;
+        }
+
+        textarea {
+            min-height: 180px;
+            resize: vertical;
+        }
+
+        button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            background: #1f5fbf;
+            color: #fff;
+            cursor: pointer;
+        }
+
+        .error-list {
+            margin: 0 0 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            background: #fff2f0;
+            color: #b42318;
+        }
+
+        .result {
+            margin-top: 24px;
+        }
+
+        .result-grid {
+            display: grid;
+            gap: 12px;
+        }
+
+        .tag-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .tag {
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #eef4ff;
+            color: #224b8f;
+        }
+
+        .muted {
+            color: #666;
+        }
+
+        @media (min-width: 768px) {
+            .form-grid.two-columns {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page">
+    <section class="card">
+        <h1>字帖生成器</h1>
+        <p class="muted">当前阶段为 Spring Boot 项目骨架，页面提交后返回占位生成结果。</p>
+
+        <form th:action="@{/generate}" th:object="${generateRequest}" method="post" class="form-grid">
+            <div th:if="${#fields.hasErrors('*')}" class="error-list">
+                <div th:each="err : ${#fields.errors('*')}" th:text="${err}"></div>
+            </div>
+
+            <div>
+                <label for="text">输入文本</label>
+                <textarea id="text" th:field="*{text}" placeholder="请输入要生成的文字，支持手动换行。"></textarea>
+            </div>
+
+            <div class="form-grid two-columns">
+                <div>
+                    <label for="style">字帖样式</label>
+                    <select id="style" th:field="*{style}">
+                        <option th:each="style : ${styles}"
+                                th:value="${style}"
+                                th:text="${style}"></option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="outputFormat">输出格式</label>
+                    <select id="outputFormat" th:field="*{outputFormat}">
+                        <option th:each="format : ${outputFormats}"
+                                th:value="${format}"
+                                th:text="${format}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <button type="submit">生成</button>
+            </div>
+        </form>
+
+        <section th:if="${generateResult != null}" class="result">
+            <h2>生成结果</h2>
+            <div class="result-grid">
+                <div><strong>任务 ID：</strong><span th:text="${generateResult.taskId}"></span></div>
+                <div><strong>状态：</strong><span th:text="${generateResult.success ? '成功' : '失败'}"></span></div>
+                <div><strong>说明：</strong><span th:text="${generateResult.message}"></span></div>
+                <div><strong>页数：</strong><span th:text="${generateResult.pageCount}"></span></div>
+                <div><strong>跳过字符数：</strong><span th:text="${generateResult.skippedCharCount}"></span></div>
+                <div>
+                    <strong>下载链接：</strong>
+                    <a th:href="${generateResult.downloadUrl}" th:text="${generateResult.downloadUrl}"></a>
+                </div>
+                <div>
+                    <strong>预览链接：</strong>
+                    <ul class="tag-list">
+                        <li th:each="previewUrl : ${generateResult.previewUrls}" class="tag">
+                            <a th:href="${previewUrl}" th:text="${previewUrl}"></a>
+                        </li>
+                    </ul>
+                </div>
+                <div>
+                    <strong>缺失字符：</strong>
+                    <span th:if="${#lists.isEmpty(generateResult.missingChars)}" class="muted">无</span>
+                    <ul th:if="${!#lists.isEmpty(generateResult.missingChars)}" class="tag-list">
+                        <li th:each="missingChar : ${generateResult.missingChars}"
+                            class="tag"
+                            th:text="${missingChar}"></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </section>
+</main>
+</body>
+</html>
