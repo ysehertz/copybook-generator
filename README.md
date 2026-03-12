@@ -44,6 +44,9 @@ resource/
 
 其中：
 - `layout_engine_chars`：`V1.5` 统一主字库，默认启用
+  - 当前素材高度统一为 `300`
+  - `300` 的基准来自主字库中最高字形的高度
+  - 各字宽度尽量贴近字形实际宽度，不再强制统一宽度
 - `transparent_chars`：`V1` 兼容字库
 - `dynamic_width_chars_30`：`V1` 兼容字库
 
@@ -146,6 +149,7 @@ mvn test
 
 `V1.5` 已完成基础架构升级：
 - 引入统一主字库 `layout_engine_chars`
+- `layout_engine_chars` 采用统一高度 `300`、宽度贴近实际字宽的素材约定
 - 布局模型升级为 `slot/draw`
 - 渲染支持 `TRACE/COPY`
 - 描红浅色化通过渲染层完成
