@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class PlaceholderLayoutService implements LayoutService {
 
+    private static final int MIN_DRAW_SIZE = 1;
+
     private final CopybookProperties copybookProperties;
 
     public PlaceholderLayoutService(CopybookProperties copybookProperties) {
@@ -62,12 +64,16 @@ public class PlaceholderLayoutService implements LayoutService {
                 List<GlyphResource> segment = segments.get(segmentIndex);
                 for (int columnIndex = 0; columnIndex < segment.size(); columnIndex++) {
                     GlyphResource glyph = segment.get(columnIndex);
+                    int slotX = layoutPlan.getContentX() + (columnIndex * cellSize);
+                    int slotY = layoutLine.getY();
+                    Bounds drawBounds = calculateStandardDrawBounds(glyph, slotX, slotY, cellSize, cellSize);
                     PlacedGlyph placedGlyph = toPlacedGlyph(
                             glyph,
-                            layoutPlan.getContentX() + (columnIndex * cellSize),
-                            layoutLine.getY(),
+                            slotX,
+                            slotY,
                             cellSize,
-                            cellSize
+                            cellSize,
+                            drawBounds
                     );
                     layoutLine.getPlacedGlyphs().add(placedGlyph);
                 }
@@ -97,15 +103,11 @@ public class PlaceholderLayoutService implements LayoutService {
                     if (glyphIndex > 0) {
                         xCursor += glyphSpacing;
                     }
-                    PlacedGlyph placedGlyph = toPlacedGlyph(
-                            glyph,
-                            xCursor,
-                            layoutLine.getY(),
-                            glyph.getWidth(),
-                            lineHeight
-                    );
+                    Bounds compactBounds = calculateCompactBounds(glyph, xCursor, layoutLine.getY(), lineHeight);
+                    PlacedGlyph placedGlyph = toPlacedGlyph(glyph, compactBounds.slotX(), compactBounds.slotY(),
+                            compactBounds.slotWidth(), compactBounds.slotHeight(), compactBounds);
                     layoutLine.getPlacedGlyphs().add(placedGlyph);
-                    xCursor += glyph.getWidth();
+                    xCursor += compactBounds.slotWidth();
                 }
                 layoutLine.setWidth(Math.max(0, xCursor - layoutPlan.getContentX()));
             }
@@ -138,9 +140,10 @@ public class PlaceholderLayoutService implements LayoutService {
         List<GlyphResource> currentSegment = new ArrayList<>();
         int currentWidth = 0;
         for (GlyphResource glyph : glyphs) {
+            int slotWidth = calculateCompactBounds(glyph, 0, 0, copybookProperties.getCompactGlyphHeight()).slotWidth();
             int candidateWidth = currentSegment.isEmpty()
-                    ? glyph.getWidth()
-                    : currentWidth + glyphSpacing + glyph.getWidth();
+                    ? slotWidth
+                    : currentWidth + glyphSpacing + slotWidth;
             if (!currentSegment.isEmpty() && candidateWidth > availableWidth) {
                 segments.add(currentSegment);
                 currentSegment = new ArrayList<>();
@@ -149,8 +152,8 @@ public class PlaceholderLayoutService implements LayoutService {
 
             currentSegment.add(glyph);
             currentWidth = currentSegment.size() == 1
-                    ? glyph.getWidth()
-                    : currentWidth + glyphSpacing + glyph.getWidth();
+                    ? slotWidth
+                    : currentWidth + glyphSpacing + slotWidth;
         }
 
         segments.add(currentSegment);
@@ -171,17 +174,55 @@ public class PlaceholderLayoutService implements LayoutService {
         return page;
     }
 
-    private PlacedGlyph toPlacedGlyph(GlyphResource glyph, int x, int y, int width, int height) {
+    private PlacedGlyph toPlacedGlyph(GlyphResource glyph, int slotX, int slotY, int slotWidth, int slotHeight, Bounds drawBounds) {
         PlacedGlyph placedGlyph = new PlacedGlyph();
         placedGlyph.setCharacter(glyph.getCharacter());
         placedGlyph.setImagePath(glyph.getImagePath());
-        placedGlyph.setX(x);
-        placedGlyph.setY(y);
-        placedGlyph.setWidth(width);
-        placedGlyph.setHeight(height);
+        placedGlyph.setSlotX(slotX);
+        placedGlyph.setSlotY(slotY);
+        placedGlyph.setSlotWidth(slotWidth);
+        placedGlyph.setSlotHeight(slotHeight);
+        placedGlyph.setDrawX(drawBounds.drawX());
+        placedGlyph.setDrawY(drawBounds.drawY());
+        placedGlyph.setDrawWidth(drawBounds.drawWidth());
+        placedGlyph.setDrawHeight(drawBounds.drawHeight());
         placedGlyph.setStyle(glyph.getStyle());
         placedGlyph.setSourceType(glyph.getSourceType());
         return placedGlyph;
+    }
+
+    private Bounds calculateStandardDrawBounds(GlyphResource glyph, int slotX, int slotY, int slotWidth, int slotHeight) {
+        int horizontalPadding = Math.max(0, (int) Math.round(slotWidth * copybookProperties.getStandardPaddingRatio()));
+        int verticalPadding = Math.max(0, (int) Math.round(slotHeight * copybookProperties.getStandardPaddingRatio()));
+        int maxDrawWidth = Math.max(MIN_DRAW_SIZE, slotWidth - (horizontalPadding * 2));
+        int maxDrawHeight = Math.max(MIN_DRAW_SIZE, slotHeight - (verticalPadding * 2));
+        int drawWidth = scaleWidth(glyph, maxDrawHeight, maxDrawWidth);
+        int drawHeight = scaleHeight(glyph, drawWidth, maxDrawHeight);
+        int drawX = slotX + ((slotWidth - drawWidth) / 2);
+        int drawY = slotY + ((slotHeight - drawHeight) / 2);
+        return new Bounds(slotX, slotY, slotWidth, slotHeight, drawX, drawY, drawWidth, drawHeight);
+    }
+
+    private Bounds calculateCompactBounds(GlyphResource glyph, int slotX, int slotY, int slotHeight) {
+        int verticalPadding = Math.max(0, (int) Math.round(slotHeight * copybookProperties.getCompactPaddingRatio()));
+        int horizontalPadding = verticalPadding;
+        int maxDrawHeight = Math.max(MIN_DRAW_SIZE, slotHeight - (verticalPadding * 2));
+        int targetDrawHeight = Math.min(Math.max(MIN_DRAW_SIZE, copybookProperties.getCompactTargetGlyphHeight()), maxDrawHeight);
+        int drawWidth = scaleWidth(glyph, targetDrawHeight, Integer.MAX_VALUE);
+        int slotWidth = Math.max(drawWidth + (horizontalPadding * 2), MIN_DRAW_SIZE);
+        int drawX = slotX + horizontalPadding;
+        int drawY = slotY + ((slotHeight - targetDrawHeight) / 2);
+        return new Bounds(slotX, slotY, slotWidth, slotHeight, drawX, drawY, drawWidth, targetDrawHeight);
+    }
+
+    private int scaleWidth(GlyphResource glyph, int targetHeight, int maxWidth) {
+        double scaledWidth = glyph.getWidth() * (targetHeight / (double) Math.max(MIN_DRAW_SIZE, glyph.getHeight()));
+        return Math.max(MIN_DRAW_SIZE, Math.min(maxWidth, (int) Math.round(scaledWidth)));
+    }
+
+    private int scaleHeight(GlyphResource glyph, int targetWidth, int maxHeight) {
+        double scaledHeight = glyph.getHeight() * (targetWidth / (double) Math.max(MIN_DRAW_SIZE, glyph.getWidth()));
+        return Math.max(MIN_DRAW_SIZE, Math.min(maxHeight, (int) Math.round(scaledHeight)));
     }
 
     private final class LayoutState {
@@ -223,5 +264,17 @@ public class PlaceholderLayoutService implements LayoutService {
         private List<LayoutPage> pages() {
             return pages;
         }
+    }
+
+    private record Bounds(
+            int slotX,
+            int slotY,
+            int slotWidth,
+            int slotHeight,
+            int drawX,
+            int drawY,
+            int drawWidth,
+            int drawHeight
+    ) {
     }
 }

@@ -22,6 +22,9 @@ public class CopybookProperties {
     private int compactGlyphHeight = 350;
     private int compactGlyphSpacing = 20;
     private int compactLineSpacing = 40;
+    private double standardPaddingRatio = 0.12d;
+    private double compactPaddingRatio = 0.04d;
+    private int compactTargetGlyphHeight = 300;
     private Path generatedRoot = Path.of("generated");
 
     public Path getResourceRoot() {
@@ -142,6 +145,30 @@ public class CopybookProperties {
 
     public void setCompactLineSpacing(int compactLineSpacing) {
         this.compactLineSpacing = compactLineSpacing;
+    }
+
+    public double getStandardPaddingRatio() {
+        return standardPaddingRatio;
+    }
+
+    public void setStandardPaddingRatio(double standardPaddingRatio) {
+        this.standardPaddingRatio = standardPaddingRatio;
+    }
+
+    public double getCompactPaddingRatio() {
+        return compactPaddingRatio;
+    }
+
+    public void setCompactPaddingRatio(double compactPaddingRatio) {
+        this.compactPaddingRatio = compactPaddingRatio;
+    }
+
+    public int getCompactTargetGlyphHeight() {
+        return compactTargetGlyphHeight;
+    }
+
+    public void setCompactTargetGlyphHeight(int compactTargetGlyphHeight) {
+        this.compactTargetGlyphHeight = compactTargetGlyphHeight;
     }
 
     public Path getGeneratedRoot() {

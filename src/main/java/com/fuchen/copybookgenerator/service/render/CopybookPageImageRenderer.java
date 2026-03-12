@@ -65,7 +65,7 @@ public class CopybookPageImageRenderer {
         for (LayoutLine line : layoutPage.getLines()) {
             for (PlacedGlyph glyph : line.getPlacedGlyphs()) {
                 drawStandardCell(graphics, glyph);
-                drawGlyph(graphics, glyph, 0.15d);
+                drawGlyph(graphics, glyph);
             }
         }
         graphics.setStroke(defaultStroke);
@@ -87,17 +87,17 @@ public class CopybookPageImageRenderer {
                     guideY
             );
             for (PlacedGlyph glyph : line.getPlacedGlyphs()) {
-                drawGlyph(graphics, glyph, 0.02d);
+                drawGlyph(graphics, glyph);
             }
         }
         graphics.setStroke(defaultStroke);
     }
 
     private void drawStandardCell(Graphics2D graphics, PlacedGlyph glyph) {
-        int x = glyph.getX();
-        int y = glyph.getY();
-        int width = glyph.getWidth();
-        int height = glyph.getHeight();
+        int x = glyph.hasSlotBounds() ? glyph.getSlotX() : glyph.getX();
+        int y = glyph.hasSlotBounds() ? glyph.getSlotY() : glyph.getY();
+        int width = glyph.hasSlotBounds() ? glyph.getSlotWidth() : glyph.getWidth();
+        int height = glyph.hasSlotBounds() ? glyph.getSlotHeight() : glyph.getHeight();
         int midX = x + (width / 2);
         int midY = y + (height / 2);
 
@@ -113,20 +113,12 @@ public class CopybookPageImageRenderer {
         graphics.drawLine(x + width, y, x, y + height);
     }
 
-    private void drawGlyph(Graphics2D graphics, PlacedGlyph glyph, double paddingRatio) {
+    private void drawGlyph(Graphics2D graphics, PlacedGlyph glyph) {
         BufferedImage glyphImage = loadGlyphImage(Path.of(glyph.getImagePath()));
-        int availableWidth = Math.max(1, glyph.getWidth() - (int) Math.round(glyph.getWidth() * paddingRatio * 2));
-        int availableHeight = Math.max(1, glyph.getHeight() - (int) Math.round(glyph.getHeight() * paddingRatio * 2));
-
-        double widthRatio = availableWidth / (double) glyphImage.getWidth();
-        double heightRatio = availableHeight / (double) glyphImage.getHeight();
-        double scale = Math.min(widthRatio, heightRatio);
-
-        int targetWidth = Math.max(1, (int) Math.round(glyphImage.getWidth() * scale));
-        int targetHeight = Math.max(1, (int) Math.round(glyphImage.getHeight() * scale));
-        int targetX = glyph.getX() + ((glyph.getWidth() - targetWidth) / 2);
-        int targetY = glyph.getY() + ((glyph.getHeight() - targetHeight) / 2);
-
+        int targetX = glyph.getDrawX();
+        int targetY = glyph.getDrawY();
+        int targetWidth = Math.max(1, glyph.getDrawWidth());
+        int targetHeight = Math.max(1, glyph.getDrawHeight());
         graphics.drawImage(glyphImage, targetX, targetY, targetWidth, targetHeight, null);
     }
 

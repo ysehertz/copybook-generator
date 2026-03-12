@@ -14,6 +14,7 @@ import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
 import com.fuchen.copybookgenerator.model.OutputFormat;
+import com.fuchen.copybookgenerator.model.PlacedGlyph;
 import com.fuchen.copybookgenerator.service.dictionary.FileSystemDictionaryService;
 import com.fuchen.copybookgenerator.service.export.FileSystemExportService;
 import com.fuchen.copybookgenerator.service.layout.PlaceholderLayoutService;
@@ -44,8 +45,8 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldParseChineseTextAndPreserveManualLineBreaks() throws IOException {
         CopybookProperties properties = createPropertiesWithGlyphs(
-                glyph("你", 350, 350),
-                glyph("好", 350, 350)
+                glyph("你", 200, 300),
+                glyph("好", 240, 300)
         );
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
@@ -64,8 +65,8 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldDeduplicateMissingCharsAndReturnRealTaskInfo() throws IOException {
         TestServices services = createServices(
-                glyph("你", 350, 350),
-                glyph("好", 350, 350)
+                glyph("你", 200, 300),
+                glyph("好", 240, 300)
         );
 
         GenerateResult result = services.generationService()
@@ -82,7 +83,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldTreatEnglishAndPunctuationAsMissingWithoutBreakingGeneration() throws IOException {
-        TestServices services = createServices(glyph("你", 350, 350));
+        TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
                 .generate(request("ABC?!", CopybookStyle.STANDARD, OutputFormat.PNG));
@@ -98,8 +99,8 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldGenerateRealStandardPreviewAndPngDownload() throws IOException {
         TestServices services = createServices(
-                glyph("你", 350, 350),
-                glyph("好", 350, 350)
+                glyph("你", 200, 300),
+                glyph("好", 240, 300)
         );
 
         GenerateResult result = services.generationService()
@@ -118,8 +119,8 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldGenerateRealCompactPreview() throws IOException {
         TestServices services = createServices(
-                compactGlyph("你", 120, 350),
-                compactGlyph("好", 260, 350)
+                glyph("你", 120, 300),
+                glyph("好", 260, 300)
         );
 
         GenerateResult result = services.generationService()
@@ -134,7 +135,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldGenerateMultiplePreviewImagesAndZipForMultiPagePng() throws IOException {
-        TestServices services = createServices(glyph("你", 350, 350));
+        TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
                 .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PNG));
@@ -160,7 +161,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldExportPdfWithCorrectPageCount() throws IOException {
-        TestServices services = createServices(glyph("你", 350, 350));
+        TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
                 .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PDF));
@@ -177,7 +178,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldPaginateLongStandardText() throws IOException {
-        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 350, 350));
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 200, 300));
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
@@ -195,13 +196,13 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldKeepEmptyLineForConsecutiveManualBreaks() throws IOException {
         CopybookProperties properties = createPropertiesWithGlyphs(
-                glyph("第", 350, 350),
-                glyph("一", 350, 350),
-                glyph("行", 350, 350),
-                glyph("再", 350, 350),
-                glyph("下", 350, 350),
-                glyph("一", 350, 350),
-                glyph("行", 350, 350)
+                glyph("第", 220, 300),
+                glyph("一", 130, 300),
+                glyph("行", 220, 300),
+                glyph("再", 220, 300),
+                glyph("下", 220, 300),
+                glyph("一", 130, 300),
+                glyph("行", 220, 300)
         );
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
@@ -221,10 +222,8 @@ class CopybookLayoutWorkflowTest {
     @Test
     void shouldMakeCompactLayoutDifferentAndUseActualGlyphWidths() throws IOException {
         CopybookProperties properties = createPropertiesWithGlyphs(
-                glyph("你", 350, 350),
-                glyph("好", 350, 350),
-                compactGlyph("你", 120, 350),
-                compactGlyph("好", 260, 350)
+                glyph("你", 120, 300),
+                glyph("好", 260, 300)
         );
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
@@ -235,21 +234,22 @@ class CopybookLayoutWorkflowTest {
         GenerateRequest compactRequest = request("你好", CopybookStyle.COMPACT, OutputFormat.PNG);
         LayoutPlan compactPlan = layoutService.plan(compactRequest, dictionaryService.scan(compactRequest));
 
-        int standardSecondX = standardPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(1).getX();
-        int compactSecondX = compactPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(1).getX();
-        int compactFirstWidth = compactPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getWidth();
+        PlacedGlyph standardFirstGlyph = standardPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph compactFirstGlyph = compactPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph compactSecondGlyph = compactPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(1);
 
-        assertNotEquals(standardSecondX, compactSecondX);
-        assertEquals(120, compactFirstWidth);
-        assertEquals(properties.getMarginLeft() + 120 + properties.getCompactGlyphSpacing(), compactSecondX);
+        assertNotEquals(standardFirstGlyph.getSlotWidth(), compactFirstGlyph.getSlotWidth());
+        assertEquals(120, compactFirstGlyph.getDrawWidth());
+        assertEquals(properties.getMarginLeft() + compactFirstGlyph.getSlotWidth() + properties.getCompactGlyphSpacing(),
+                compactSecondGlyph.getSlotX());
     }
 
     @Test
     void shouldWrapCompactLinesUsingActualWidth() throws IOException {
         CopybookProperties properties = createPropertiesWithGlyphs(
-                compactGlyph("你", 1100, 350),
-                compactGlyph("好", 1100, 350),
-                compactGlyph("学", 200, 350)
+                glyph("你", 1100, 300),
+                glyph("好", 1100, 300),
+                glyph("学", 200, 300)
         );
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
@@ -265,7 +265,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldPaginateCompactTextAcrossPages() throws IOException {
-        CopybookProperties properties = createPropertiesWithGlyphs(compactGlyph("你", 300, 350));
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 300, 300));
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
@@ -279,7 +279,7 @@ class CopybookLayoutWorkflowTest {
 
     @Test
     void shouldGenerateStableResultWhenAllCharactersAreMissing() throws IOException {
-        TestServices services = createServices(glyph("你", 350, 350));
+        TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
                 .generate(request("ABC", CopybookStyle.STANDARD, OutputFormat.PDF));
@@ -290,6 +290,49 @@ class CopybookLayoutWorkflowTest {
         assertEquals(3, result.getSkippedCharCount());
         assertEquals(1, result.getPreviewUrls().size());
         assertTrue(result.getDownloadUrl().endsWith("copybook.pdf"));
+    }
+
+    @Test
+    void shouldGenerateStandardSlotAndDrawBoundsFromLayoutEngineGlyphs() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("你", 180, 300),
+                glyph("好", 240, 300)
+        );
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("你好", CopybookStyle.STANDARD, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
+        assertEquals(2, glyphs.size());
+        assertEquals(properties.getStandardCellSize(), glyphs.get(0).getSlotWidth());
+        assertEquals(properties.getStandardCellSize(), glyphs.get(0).getSlotHeight());
+        assertEquals(properties.getMarginLeft() + properties.getStandardCellSize(), glyphs.get(1).getSlotX());
+        glyphs.forEach(this::assertDrawWithinSlot);
+        glyphs.forEach(this::assertLegacyDrawCompatibility);
+    }
+
+    @Test
+    void shouldGenerateCompactSlotAndDrawBoundsFromLayoutEngineGlyphs() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("你", 120, 300),
+                glyph("好", 260, 300)
+        );
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("你好", CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
+        assertEquals(2, glyphs.size());
+        assertEquals(properties.getCompactTargetGlyphHeight(), glyphs.get(0).getDrawHeight());
+        assertTrue(glyphs.get(0).getSlotWidth() > glyphs.get(0).getDrawWidth());
+        assertEquals(properties.getMarginLeft() + glyphs.get(0).getSlotWidth() + properties.getCompactGlyphSpacing(),
+                glyphs.get(1).getSlotX());
+        glyphs.forEach(this::assertDrawWithinSlot);
+        glyphs.forEach(this::assertLegacyDrawCompatibility);
     }
 
     private TestServices createServices(TestGlyph... glyphs) throws IOException {
@@ -316,16 +359,18 @@ class CopybookLayoutWorkflowTest {
         Path resourceRoot = Files.createDirectories(tempDir.resolve("resource"));
         Path standardDir = Files.createDirectories(resourceRoot.resolve("transparent_chars"));
         Path compactDir = Files.createDirectories(resourceRoot.resolve("dynamic_width_chars_30"));
+        Path layoutEngineDir = Files.createDirectories(resourceRoot.resolve("layout_engine_chars"));
 
         for (TestGlyph glyph : glyphs) {
             Path targetDir = glyph.compact ? compactDir : standardDir;
             writeGlyph(targetDir.resolve(glyph.character + ".png"), glyph.width, glyph.height);
+            writeGlyph(layoutEngineDir.resolve(glyph.character + ".png"), glyph.width, glyph.height);
         }
 
         CopybookProperties properties = new CopybookProperties();
         properties.setResourceRoot(resourceRoot);
         properties.setGeneratedRoot(tempDir.resolve("generated"));
-        properties.setUseLayoutEngine(false);
+        properties.setUseLayoutEngine(true);
         return properties;
     }
 
@@ -355,6 +400,24 @@ class CopybookLayoutWorkflowTest {
 
     private TestGlyph compactGlyph(String character, int width, int height) {
         return new TestGlyph(character, width, height, true);
+    }
+
+    private void assertDrawWithinSlot(PlacedGlyph glyph) {
+        assertTrue(glyph.getSlotWidth() > 0);
+        assertTrue(glyph.getSlotHeight() > 0);
+        assertTrue(glyph.getDrawWidth() > 0);
+        assertTrue(glyph.getDrawHeight() > 0);
+        assertTrue(glyph.getDrawX() >= glyph.getSlotX());
+        assertTrue(glyph.getDrawY() >= glyph.getSlotY());
+        assertTrue(glyph.getDrawX() + glyph.getDrawWidth() <= glyph.getSlotX() + glyph.getSlotWidth());
+        assertTrue(glyph.getDrawY() + glyph.getDrawHeight() <= glyph.getSlotY() + glyph.getSlotHeight());
+    }
+
+    private void assertLegacyDrawCompatibility(PlacedGlyph glyph) {
+        assertEquals(glyph.getDrawX(), glyph.getX());
+        assertEquals(glyph.getDrawY(), glyph.getY());
+        assertEquals(glyph.getDrawWidth(), glyph.getWidth());
+        assertEquals(glyph.getDrawHeight(), glyph.getHeight());
     }
 
     private record TestGlyph(String character, int width, int height, boolean compact) {

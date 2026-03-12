@@ -24,4 +24,7 @@ copybook:
   compact-glyph-height: 350
   compact-glyph-spacing: 20
   compact-line-spacing: 40
+  standard-padding-ratio: 0.12
+  compact-padding-ratio: 0.04
+  compact-target-glyph-height: 300
   generated-root: generated
