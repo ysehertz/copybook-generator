@@ -146,6 +146,7 @@ resource/
 - 单页 `PNG`：下载 `copybook.png`
 - 多页 `PNG`：下载 `copybook.zip`
 - `PDF`：下载多页 `copybook.pdf`
+- `PDF` 页面物理尺寸按标准 `A4` 导出，并将渲染图等比缩放铺入页面
 
 生成结果会保存在项目根目录的：
 

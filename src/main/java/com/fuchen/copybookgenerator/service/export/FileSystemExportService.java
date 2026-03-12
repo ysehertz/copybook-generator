@@ -27,6 +27,8 @@ import org.springframework.stereotype.Service;
 @Service
 public class FileSystemExportService implements ExportService {
 
+    static final PDRectangle PDF_PAGE_SIZE = PDRectangle.A4;
+
     private final TaskStorageService taskStorageService;
 
     public FileSystemExportService(TaskStorageService taskStorageService) {
@@ -94,11 +96,17 @@ public class FileSystemExportService implements ExportService {
                 if (image == null) {
                     throw new IllegalStateException("无法读取预览图用于 PDF 导出: " + previewPath);
                 }
-                PDPage page = new PDPage(new PDRectangle(image.getWidth(), image.getHeight()));
+                PDPage page = new PDPage(PDF_PAGE_SIZE);
                 document.addPage(page);
                 PDImageXObject pdImage = LosslessFactory.createFromImage(document, image);
+                float scale = Math.min(PDF_PAGE_SIZE.getWidth() / image.getWidth(),
+                        PDF_PAGE_SIZE.getHeight() / image.getHeight());
+                float drawWidth = image.getWidth() * scale;
+                float drawHeight = image.getHeight() * scale;
+                float offsetX = (PDF_PAGE_SIZE.getWidth() - drawWidth) / 2.0f;
+                float offsetY = (PDF_PAGE_SIZE.getHeight() - drawHeight) / 2.0f;
                 try (PDPageContentStream contentStream = new PDPageContentStream(document, page)) {
-                    contentStream.drawImage(pdImage, 0, 0, image.getWidth(), image.getHeight());
+                    contentStream.drawImage(pdImage, offsetX, offsetY, drawWidth, drawHeight);
                 }
             }
             document.save(downloadPath.toFile());

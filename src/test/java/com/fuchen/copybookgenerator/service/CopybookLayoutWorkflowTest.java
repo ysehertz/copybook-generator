@@ -38,7 +38,13 @@ import java.util.List;
 import java.util.zip.ZipInputStream;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.contentstream.operator.Operator;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSNumber;
+import org.apache.pdfbox.pdfparser.PDFStreamParser;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.common.PDRectangle;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -217,15 +223,30 @@ class CopybookLayoutWorkflowTest {
         TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
-                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PDF, PracticeMode.COPY));
+                .generate(request("你".repeat(400), CopybookStyle.STANDARD, OutputFormat.PDF, PracticeMode.COPY));
 
         assertTrue(result.isSuccess());
+        assertEquals(2, result.getPageCount());
         Path pdfPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.pdf");
         assertTrue(Files.isRegularFile(pdfPath));
         assertTrue(Files.size(pdfPath) > 0);
 
         try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
             assertEquals(result.getPageCount(), document.getNumberOfPages());
+            for (int pageIndex = 0; pageIndex < document.getNumberOfPages(); pageIndex++) {
+                PDPage page = document.getPage(pageIndex);
+                PDRectangle mediaBox = page.getMediaBox();
+                assertEquals(PDRectangle.A4.getWidth(), mediaBox.getWidth(), 0.1f);
+                assertEquals(PDRectangle.A4.getHeight(), mediaBox.getHeight(), 0.1f);
+
+                ImagePlacement placement = extractImagePlacement(page);
+                assertTrue(placement.x() >= 0.0f);
+                assertTrue(placement.y() >= 0.0f);
+                assertTrue(placement.width() > 0.0f);
+                assertTrue(placement.height() > 0.0f);
+                assertTrue(placement.x() + placement.width() <= mediaBox.getWidth() + 0.1f);
+                assertTrue(placement.y() + placement.height() <= mediaBox.getHeight() + 0.1f);
+            }
         }
     }
 
@@ -853,7 +874,28 @@ class CopybookLayoutWorkflowTest {
                 .sum();
     }
 
+    private ImagePlacement extractImagePlacement(PDPage page) throws IOException {
+        List<Object> tokens = new PDFStreamParser(page).parse();
+        float[] currentMatrix = null;
+        for (int index = 0; index < tokens.size(); index++) {
+            Object token = tokens.get(index);
+            if (token instanceof Operator operator && "cm".equals(operator.getName()) && index >= 6) {
+                currentMatrix = new float[6];
+                for (int offset = 0; offset < 6; offset++) {
+                    COSBase value = (COSBase) tokens.get(index - 6 + offset);
+                    currentMatrix[offset] = ((COSNumber) value).floatValue();
+                }
+            } else if (token instanceof Operator operator && "Do".equals(operator.getName()) && currentMatrix != null) {
+                return new ImagePlacement(currentMatrix[4], currentMatrix[5], currentMatrix[0], currentMatrix[3]);
+            }
+        }
+        throw new IllegalStateException("PDF 页面中未找到图片绘制指令");
+    }
+
     private record TestGlyph(String character, int width, int height, boolean compact) {
+    }
+
+    private record ImagePlacement(float x, float y, float width, float height) {
     }
 
     private record TestServices(
