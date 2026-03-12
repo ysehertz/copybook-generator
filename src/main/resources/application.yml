@@ -22,3 +22,4 @@ copybook:
   compact-glyph-height: 350
   compact-glyph-spacing: 20
   compact-line-spacing: 40
+  generated-root: generated

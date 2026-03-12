@@ -6,5 +6,5 @@ import com.fuchen.copybookgenerator.model.RenderResult;
 
 public interface ExportService {
 
-    ExportResult export(GenerateRequest request, RenderResult renderResult);
+    ExportResult export(GenerateRequest request, RenderResult renderResult, String taskId);
 }

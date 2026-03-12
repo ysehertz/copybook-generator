@@ -20,6 +20,7 @@ public class CopybookProperties {
     private int compactGlyphHeight = 350;
     private int compactGlyphSpacing = 20;
     private int compactLineSpacing = 40;
+    private Path generatedRoot = Path.of("generated");
 
     public Path getResourceRoot() {
         return resourceRoot;
@@ -123,6 +124,14 @@ public class CopybookProperties {
 
     public void setCompactLineSpacing(int compactLineSpacing) {
         this.compactLineSpacing = compactLineSpacing;
+    }
+
+    public Path getGeneratedRoot() {
+        return generatedRoot;
+    }
+
+    public void setGeneratedRoot(Path generatedRoot) {
+        this.generatedRoot = generatedRoot;
     }
 
     public Path resolveStyleDirectory(CopybookStyle style) {

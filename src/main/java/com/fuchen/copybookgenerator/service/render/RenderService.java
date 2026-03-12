@@ -6,5 +6,5 @@ import com.fuchen.copybookgenerator.model.RenderResult;
 
 public interface RenderService {
 
-    RenderResult render(GenerateRequest request, LayoutPlan layoutPlan);
+    RenderResult render(GenerateRequest request, LayoutPlan layoutPlan, String taskId);
 }

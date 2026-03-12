@@ -5,8 +5,14 @@ import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.OutputFormat;
 import com.fuchen.copybookgenerator.service.CopybookGenerationService;
+import com.fuchen.copybookgenerator.service.storage.TaskStorageService;
+import java.io.IOException;
 import jakarta.validation.Valid;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -21,9 +27,12 @@ import org.springframework.web.bind.annotation.ResponseBody;
 public class CopybookPageController {
 
     private final CopybookGenerationService copybookGenerationService;
+    private final TaskStorageService taskStorageService;
 
-    public CopybookPageController(CopybookGenerationService copybookGenerationService) {
+    public CopybookPageController(CopybookGenerationService copybookGenerationService,
+                                  TaskStorageService taskStorageService) {
         this.copybookGenerationService = copybookGenerationService;
+        this.taskStorageService = taskStorageService;
     }
 
     @GetMapping("/")
@@ -49,16 +58,34 @@ public class CopybookPageController {
         return "index";
     }
 
-    @GetMapping(value = "/mock/preview/{page}", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(value = "/generated/preview/{taskId}/{fileName:.+}")
     @ResponseBody
-    public String mockPreview(@PathVariable int page) {
-        return "Mock preview page " + page;
+    public ResponseEntity<Resource> preview(@PathVariable String taskId,
+                                            @PathVariable String fileName) {
+        try {
+            Resource resource = taskStorageService.loadTaskResource(taskId, fileName);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.IMAGE_PNG)
+                    .body(resource);
+        } catch (IOException ex) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
-    @GetMapping(value = "/mock/download/{taskId}", produces = MediaType.TEXT_PLAIN_VALUE)
+    @GetMapping(value = "/generated/download/{taskId}/{fileName:.+}")
     @ResponseBody
-    public ResponseEntity<String> mockDownload(@PathVariable String taskId) {
-        return ResponseEntity.ok("Mock download for task " + taskId);
+    public ResponseEntity<Resource> download(@PathVariable String taskId,
+                                             @PathVariable String fileName) {
+        try {
+            Resource resource = taskStorageService.loadTaskResource(taskId, fileName);
+            MediaType mediaType = MediaTypeFactory.getMediaType(fileName).orElse(MediaType.APPLICATION_OCTET_STREAM);
+            return ResponseEntity.ok()
+                    .contentType(mediaType)
+                    .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
+                    .body(resource);
+        } catch (IOException ex) {
+            return ResponseEntity.notFound().build();
+        }
     }
 
     private void populateCommonModel(Model model) {

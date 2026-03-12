@@ -120,7 +120,7 @@
 <main class="page">
     <section class="card">
         <h1>字帖生成器</h1>
-        <p class="muted">当前阶段为 Spring Boot 项目骨架，页面提交后返回占位生成结果。</p>
+        <p class="muted">输入文本后生成真实字帖预览，并按所选格式导出 PNG 或 PDF。</p>
 
         <form th:action="@{/generate}" th:object="${generateRequest}" method="post" class="form-grid">
             <div th:if="${#fields.hasErrors('*')}" class="error-list">

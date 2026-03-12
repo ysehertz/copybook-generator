@@ -1,7 +1,9 @@
 package com.fuchen.copybookgenerator.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fuchen.copybookgenerator.config.CopybookProperties;
@@ -12,15 +14,22 @@ import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
 import com.fuchen.copybookgenerator.model.OutputFormat;
 import com.fuchen.copybookgenerator.service.dictionary.FileSystemDictionaryService;
-import com.fuchen.copybookgenerator.service.export.PlaceholderExportService;
+import com.fuchen.copybookgenerator.service.export.FileSystemExportService;
 import com.fuchen.copybookgenerator.service.layout.PlaceholderLayoutService;
-import com.fuchen.copybookgenerator.service.render.PlaceholderRenderService;
+import com.fuchen.copybookgenerator.service.render.CopybookPageImageRenderer;
+import com.fuchen.copybookgenerator.service.render.FileSystemRenderService;
+import com.fuchen.copybookgenerator.service.storage.FileSystemTaskStorageService;
+import com.fuchen.copybookgenerator.service.storage.TaskStorageService;
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import javax.imageio.ImageIO;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -38,7 +47,7 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest request = request("你 \t\n好", CopybookStyle.STANDARD);
+        GenerateRequest request = request("你 \t\n好", CopybookStyle.STANDARD, OutputFormat.PNG);
         DictionaryScanResult scanResult = dictionaryService.scan(request);
         LayoutPlan layoutPlan = layoutService.plan(request, scanResult);
 
@@ -50,26 +59,93 @@ class CopybookLayoutWorkflowTest {
     }
 
     @Test
-    void shouldDeduplicateMissingCharsAndCountSkippedOccurrences() throws IOException {
-        CopybookProperties properties = createPropertiesWithGlyphs(
+    void shouldDeduplicateMissingCharsAndReturnRealTaskInfo() throws IOException {
+        TestServices services = createServices(
                 glyph("你", 350, 350),
                 glyph("好", 350, 350)
         );
-        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
-        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
-        CopybookGenerationServiceImpl generationService = new CopybookGenerationServiceImpl(
-                dictionaryService,
-                layoutService,
-                new PlaceholderRenderService(),
-                new PlaceholderExportService()
-        );
 
-        GenerateResult result = generationService.generate(request("你A好A?", CopybookStyle.STANDARD));
+        GenerateResult result = services.generationService()
+                .generate(request("你A好A?", CopybookStyle.STANDARD, OutputFormat.PNG));
 
+        assertTrue(result.isSuccess());
         assertEquals(List.of("A", "?"), result.getMissingChars());
         assertEquals(3, result.getSkippedCharCount());
         assertEquals(1, result.getPageCount());
-        assertEquals(List.of("/mock/preview/1"), result.getPreviewUrls());
+        assertNotEquals("demo-task", result.getTaskId());
+        assertFalse(result.getPreviewUrls().get(0).startsWith("/mock/"));
+        assertFalse(result.getDownloadUrl().startsWith("/mock/"));
+    }
+
+    @Test
+    void shouldGenerateRealStandardPreviewAndPngDownload() throws IOException {
+        TestServices services = createServices(
+                glyph("你", 350, 350),
+                glyph("好", 350, 350)
+        );
+
+        GenerateResult result = services.generationService()
+                .generate(request("你好", CopybookStyle.STANDARD, OutputFormat.PNG));
+
+        assertTrue(result.isSuccess());
+        assertEquals(1, result.getPreviewUrls().size());
+        Path previewPath = services.taskStorageService().resolvePreviewPath(result.getTaskId(), 1);
+        Path downloadPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.png");
+        assertTrue(Files.isRegularFile(previewPath));
+        assertTrue(Files.size(previewPath) > 0);
+        assertTrue(Files.isRegularFile(downloadPath));
+        assertTrue(Files.size(downloadPath) > 0);
+    }
+
+    @Test
+    void shouldGenerateRealCompactPreview() throws IOException {
+        TestServices services = createServices(
+                compactGlyph("你", 120, 350),
+                compactGlyph("好", 260, 350)
+        );
+
+        GenerateResult result = services.generationService()
+                .generate(request("你好", CopybookStyle.COMPACT, OutputFormat.PNG));
+
+        assertTrue(result.isSuccess());
+        assertEquals(1, result.getPreviewUrls().size());
+        Path previewPath = services.taskStorageService().resolvePreviewPath(result.getTaskId(), 1);
+        assertTrue(Files.isRegularFile(previewPath));
+        assertTrue(Files.size(previewPath) > 0);
+    }
+
+    @Test
+    void shouldGenerateMultiplePreviewImagesAndZipForMultiPagePng() throws IOException {
+        TestServices services = createServices(glyph("你", 350, 350));
+
+        GenerateResult result = services.generationService()
+                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PNG));
+
+        assertTrue(result.isSuccess());
+        assertEquals(2, result.getPageCount());
+        assertEquals(2, result.getPreviewUrls().size());
+        assertTrue(Files.isRegularFile(services.taskStorageService().resolvePreviewPath(result.getTaskId(), 1)));
+        assertTrue(Files.isRegularFile(services.taskStorageService().resolvePreviewPath(result.getTaskId(), 2)));
+        Path zipPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.zip");
+        assertTrue(Files.isRegularFile(zipPath));
+        assertTrue(Files.size(zipPath) > 0);
+    }
+
+    @Test
+    void shouldExportPdfWithCorrectPageCount() throws IOException {
+        TestServices services = createServices(glyph("你", 350, 350));
+
+        GenerateResult result = services.generationService()
+                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PDF));
+
+        assertTrue(result.isSuccess());
+        Path pdfPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.pdf");
+        assertTrue(Files.isRegularFile(pdfPath));
+        assertTrue(Files.size(pdfPath) > 0);
+
+        try (PDDocument document = Loader.loadPDF(pdfPath.toFile())) {
+            assertEquals(result.getPageCount(), document.getNumberOfPages());
+        }
     }
 
     @Test
@@ -78,7 +154,7 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest request = request("你".repeat(60), CopybookStyle.STANDARD);
+        GenerateRequest request = request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PNG);
         DictionaryScanResult scanResult = dictionaryService.scan(request);
         LayoutPlan layoutPlan = layoutService.plan(request, scanResult);
 
@@ -100,10 +176,10 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest standardRequest = request("你好", CopybookStyle.STANDARD);
+        GenerateRequest standardRequest = request("你好", CopybookStyle.STANDARD, OutputFormat.PNG);
         LayoutPlan standardPlan = layoutService.plan(standardRequest, dictionaryService.scan(standardRequest));
 
-        GenerateRequest compactRequest = request("你好", CopybookStyle.COMPACT);
+        GenerateRequest compactRequest = request("你好", CopybookStyle.COMPACT, OutputFormat.PNG);
         LayoutPlan compactPlan = layoutService.plan(compactRequest, dictionaryService.scan(compactRequest));
 
         int standardSecondX = standardPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(1).getX();
@@ -125,13 +201,33 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest request = request("你好学", CopybookStyle.COMPACT);
+        GenerateRequest request = request("你好学", CopybookStyle.COMPACT, OutputFormat.PNG);
         LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
 
         assertEquals(2, layoutPlan.getPages().get(0).getLines().size());
         assertEquals(1, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
         assertEquals(2, layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().size());
         assertTrue(layoutPlan.getPages().get(0).getLines().get(1).getWidth() <= layoutPlan.getContentWidth());
+    }
+
+    private TestServices createServices(TestGlyph... glyphs) throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyphs);
+        TaskStorageService taskStorageService = new FileSystemTaskStorageService(properties);
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+        FileSystemRenderService renderService = new FileSystemRenderService(
+                new CopybookPageImageRenderer(properties),
+                taskStorageService
+        );
+        FileSystemExportService exportService = new FileSystemExportService(taskStorageService);
+        CopybookGenerationServiceImpl generationService = new CopybookGenerationServiceImpl(
+                dictionaryService,
+                layoutService,
+                renderService,
+                exportService,
+                taskStorageService
+        );
+        return new TestServices(properties, taskStorageService, generationService);
     }
 
     private CopybookProperties createPropertiesWithGlyphs(TestGlyph... glyphs) throws IOException {
@@ -146,19 +242,27 @@ class CopybookLayoutWorkflowTest {
 
         CopybookProperties properties = new CopybookProperties();
         properties.setResourceRoot(resourceRoot);
+        properties.setGeneratedRoot(tempDir.resolve("generated"));
         return properties;
     }
 
     private void writeGlyph(Path target, int width, int height) throws IOException {
         BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D graphics = image.createGraphics();
+        try {
+            graphics.setColor(new Color(0, 0, 0, 255));
+            graphics.fillRect(Math.max(1, width / 8), Math.max(1, height / 8), Math.max(1, width * 3 / 4), Math.max(1, height * 3 / 4));
+        } finally {
+            graphics.dispose();
+        }
         ImageIO.write(image, "png", target.toFile());
     }
 
-    private GenerateRequest request(String text, CopybookStyle style) {
+    private GenerateRequest request(String text, CopybookStyle style, OutputFormat outputFormat) {
         GenerateRequest request = new GenerateRequest();
         request.setText(text);
         request.setStyle(style);
-        request.setOutputFormat(OutputFormat.PNG);
+        request.setOutputFormat(outputFormat);
         return request;
     }
 
@@ -171,5 +275,12 @@ class CopybookLayoutWorkflowTest {
     }
 
     private record TestGlyph(String character, int width, int height, boolean compact) {
+    }
+
+    private record TestServices(
+            CopybookProperties properties,
+            TaskStorageService taskStorageService,
+            CopybookGenerationServiceImpl generationService
+    ) {
     }
 }
