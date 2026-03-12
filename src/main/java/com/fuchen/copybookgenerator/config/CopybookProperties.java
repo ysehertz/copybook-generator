@@ -28,6 +28,23 @@ public class CopybookProperties {
     private float traceAlpha = 1.0f;
     private float copyAlpha = 0.36f;
     private Path generatedRoot = Path.of("generated");
+    private boolean fallbackEnabled = true;
+    private java.util.List<String> fallbackFontFamilies = new java.util.ArrayList<>(java.util.List.of(
+            "Microsoft YaHei UI",
+            "Segoe UI",
+            "Arial",
+            "PingFang SC",
+            "Helvetica Neue",
+            "Noto Sans CJK SC",
+            "Noto Sans",
+            "DejaVu Sans",
+            "SansSerif"
+    ));
+    private Path fallbackCacheDir = Path.of("generated", "fallback-cache");
+    private int fallbackCanvasHeight = 300;
+    private double fallbackHorizontalPaddingRatio = 0.08d;
+    private double fallbackBaselineRatio = 0.78d;
+    private boolean fallbackAntialias = true;
 
     public Path getResourceRoot() {
         return resourceRoot;
@@ -197,6 +214,62 @@ public class CopybookProperties {
         this.generatedRoot = generatedRoot;
     }
 
+    public boolean isFallbackEnabled() {
+        return fallbackEnabled;
+    }
+
+    public void setFallbackEnabled(boolean fallbackEnabled) {
+        this.fallbackEnabled = fallbackEnabled;
+    }
+
+    public java.util.List<String> getFallbackFontFamilies() {
+        return fallbackFontFamilies;
+    }
+
+    public void setFallbackFontFamilies(java.util.List<String> fallbackFontFamilies) {
+        this.fallbackFontFamilies = fallbackFontFamilies;
+    }
+
+    public Path getFallbackCacheDir() {
+        return fallbackCacheDir;
+    }
+
+    public void setFallbackCacheDir(Path fallbackCacheDir) {
+        this.fallbackCacheDir = fallbackCacheDir;
+    }
+
+    public int getFallbackCanvasHeight() {
+        return fallbackCanvasHeight;
+    }
+
+    public void setFallbackCanvasHeight(int fallbackCanvasHeight) {
+        this.fallbackCanvasHeight = fallbackCanvasHeight;
+    }
+
+    public double getFallbackHorizontalPaddingRatio() {
+        return fallbackHorizontalPaddingRatio;
+    }
+
+    public void setFallbackHorizontalPaddingRatio(double fallbackHorizontalPaddingRatio) {
+        this.fallbackHorizontalPaddingRatio = fallbackHorizontalPaddingRatio;
+    }
+
+    public double getFallbackBaselineRatio() {
+        return fallbackBaselineRatio;
+    }
+
+    public void setFallbackBaselineRatio(double fallbackBaselineRatio) {
+        this.fallbackBaselineRatio = fallbackBaselineRatio;
+    }
+
+    public boolean isFallbackAntialias() {
+        return fallbackAntialias;
+    }
+
+    public void setFallbackAntialias(boolean fallbackAntialias) {
+        this.fallbackAntialias = fallbackAntialias;
+    }
+
     public Path resolveGlyphDirectory(CopybookStyle style) {
         if (useLayoutEngine) {
             return resourceRoot.resolve(layoutEngineDir);
@@ -213,6 +286,10 @@ public class CopybookProperties {
 
     public Path resolveStyleDirectory(CopybookStyle style) {
         return resolveGlyphDirectory(style);
+    }
+
+    public Path resolveFallbackCacheDirectory() {
+        return fallbackCacheDir;
     }
 
     public int getContentWidth() {

@@ -30,3 +30,19 @@ copybook:
   trace-alpha: 1.0
   copy-alpha: 0.36
   generated-root: generated
+  fallback-enabled: true
+  fallback-font-families:
+    - Microsoft YaHei UI
+    - Segoe UI
+    - Arial
+    - PingFang SC
+    - Helvetica Neue
+    - Noto Sans CJK SC
+    - Noto Sans
+    - DejaVu Sans
+    - SansSerif
+  fallback-cache-dir: generated/fallback-cache
+  fallback-canvas-height: 300
+  fallback-horizontal-padding-ratio: 0.08
+  fallback-baseline-ratio: 0.78
+  fallback-antialias: true

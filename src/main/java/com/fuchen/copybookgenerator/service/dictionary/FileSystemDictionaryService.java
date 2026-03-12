@@ -31,10 +31,12 @@ import org.springframework.stereotype.Service;
 public class FileSystemDictionaryService implements DictionaryService {
 
     private final CopybookProperties copybookProperties;
+    private final FallbackGlyphSource fallbackGlyphSource;
     private final ConcurrentMap<CopybookStyle, DictionaryIndex> indexCache = new ConcurrentHashMap<>();
 
-    public FileSystemDictionaryService(CopybookProperties copybookProperties) {
+    public FileSystemDictionaryService(CopybookProperties copybookProperties, FallbackGlyphSource fallbackGlyphSource) {
         this.copybookProperties = copybookProperties;
+        this.fallbackGlyphSource = fallbackGlyphSource;
     }
 
     @Override
@@ -71,7 +73,8 @@ public class FileSystemDictionaryService implements DictionaryService {
             }
 
             String character = String.valueOf(Character.toChars(codePoint));
-            Optional<GlyphResource> glyphResource = dictionaryIndex.findGlyph(character);
+            Optional<GlyphResource> glyphResource = dictionaryIndex.findGlyph(character)
+                    .or(() -> fallbackGlyphSource.findGlyph(character, request.getStyle()));
             if (glyphResource.isPresent()) {
                 GlyphResource glyph = glyphResource.get();
                 renderableChars.add(character);
@@ -96,7 +99,8 @@ public class FileSystemDictionaryService implements DictionaryService {
 
     @Override
     public Optional<GlyphResource> findGlyphResource(CopybookStyle style, String character) {
-        return getOrCreateIndex(style).findGlyph(character);
+        return getOrCreateIndex(style).findGlyph(character)
+                .or(() -> fallbackGlyphSource.findGlyph(character, style));
     }
 
     private DictionaryIndex getOrCreateIndex(CopybookStyle style) {

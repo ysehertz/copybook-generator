@@ -57,6 +57,13 @@ resource/
 - `copybook.use-layout-engine`
 - `copybook.standard-dir`
 - `copybook.compact-dir`
+- `copybook.fallback-enabled`
+- `copybook.fallback-font-families`
+- `copybook.fallback-cache-dir`
+- `copybook.fallback-canvas-height`
+- `copybook.fallback-horizontal-padding-ratio`
+- `copybook.fallback-baseline-ratio`
+- `copybook.fallback-antialias`
 
 当 `copybook.use-layout-engine=true` 时：
 - `STANDARD` 和 `COMPACT` 都从 `layout_engine_chars` 读取字形
@@ -64,6 +71,16 @@ resource/
 当 `copybook.use-layout-engine=false` 时：
 - `STANDARD -> transparent_chars`
 - `COMPACT -> dynamic_width_chars_30`
+
+## Fallback 说明
+
+- `V1.6` 起，主字库未命中时会在字典扫描层尝试 `fallback`
+- 中文字符仍优先且仅优先使用 `layout_engine_chars`
+- `fallback` 首阶段仅支持英文字母、数字、常见中英文标点
+- `fallback` 生成通用透明背景 PNG，并统一缓存到 `generated/fallback-cache`
+- `STANDARD / COMPACT / TRACE / COPY` 复用同一套 fallback PNG；`TRACE / COPY` 的深浅差异仍由渲染层 alpha 控制
+- `copybook.fallback-font-families` 会按顺序匹配本机真实存在且可显示目标字符的字体族，最终保底使用 `SansSerif`
+- `fallback` 的视觉风格依赖本机字体环境，不同操作系统或字体安装状态下可能存在轻微差异
 
 ## 功能说明
 
@@ -129,8 +146,9 @@ mvn test
 
 ## 当前限制
 
-- 当前只保证中文字库工作
-- 英文、数字、标点及未入库字符会按缺字跳过
+- 中文主字库视觉效果最稳定
+- `fallback` 当前只覆盖英数字和常见中英文标点，不扩展到整块 Unicode
+- 未命中主字库且不在 fallback 白名单内的字符仍会按缺字跳过
 - 仅支持文本框输入，不支持文件上传
 - 依赖本地文件系统，不支持分布式部署
 - 暂无生成文件清理策略
