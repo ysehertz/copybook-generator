@@ -2,10 +2,13 @@
 
 基于 `Spring Boot` 的本地单机字帖生成系统。
 
-当前 `V1` 已支持：
+当前仓库已完成 `V1.5` 基线，重点能力包括：
 - 文本框输入生成字帖
 - `STANDARD` 经典田字格样式
 - `COMPACT` 紧凑横线样式
+- 统一主字库 `layout_engine_chars`
+- `TRACE` 临摹模式
+- `COPY` 描红模式
 - `PNG` 导出
 - `PDF` 导出
 - 浏览器内多页预览
@@ -34,31 +37,67 @@ http://localhost:8080/
 
 ```text
 resource/
+  layout_engine_chars/
   transparent_chars/
   dynamic_width_chars_30/
 ```
 
+其中：
+- `layout_engine_chars`：`V1.5` 统一主字库，默认启用
+- `transparent_chars`：`V1` 兼容字库
+- `dynamic_width_chars_30`：`V1` 兼容字库
+
 配置见 `src/main/resources/application.yml`：
 
 - `copybook.resource-root`
+- `copybook.layout-engine-dir`
+- `copybook.use-layout-engine`
 - `copybook.standard-dir`
 - `copybook.compact-dir`
 
+当 `copybook.use-layout-engine=true` 时：
+- `STANDARD` 和 `COMPACT` 都从 `layout_engine_chars` 读取字形
+
+当 `copybook.use-layout-engine=false` 时：
+- `STANDARD -> transparent_chars`
+- `COMPACT -> dynamic_width_chars_30`
+
 ## 功能说明
 
-### STANDARD
+### 字帖样式
 
-- 使用 `transparent_chars`
-- 单字独立布局
-- 每字对应田字格单元
-- 适合经典逐字练习
+#### STANDARD
 
-### COMPACT
+- 独立单字布局
+- 每字对应一个田字格单元
+- 适合逐字观察结构和基础练习
 
-- 使用 `dynamic_width_chars_30`
-- 按字形真实宽度紧凑排版
+#### COMPACT
+
+- 按真实字宽紧凑排版
 - 仅绘制行间横线
-- 适合连续书写练习
+- 适合连续练写和较长文本
+
+### 练习方式
+
+#### TRACE
+
+- 深色字形
+- 适合配合临摹纸使用
+
+#### COPY
+
+- 浅色字形
+- 适合直接在打印出的底字上描写
+
+### 布局与渲染
+
+`V1.5` 已将布局模型升级为两层语义：
+
+- `slot`：逻辑占位区域
+- `draw`：字形实际绘制区域
+
+这使得样式控制权从字库转移到后端，为后续扩展更细粒度的渲染参数打下基础。
 
 ## 输出规则
 
@@ -72,15 +111,6 @@ resource/
 generated/{taskId}/
 ```
 
-## 当前限制
-
-- 当前只保证中文字库工作
-- 英文、数字、标点及未入库字符会按缺字跳过
-- 仅支持文本框输入，不支持文件上传
-- 依赖本地文件系统，不支持分布式部署
-- 暂无生成文件清理策略
-- 移动端仅基础可用
-
 ## 测试
 
 运行全部测试：
@@ -89,10 +119,35 @@ generated/{taskId}/
 mvn test
 ```
 
-`V1` 验收清单见：
+验收文档：
 
 - `docs/v1-acceptance-checklist.md`
+- `docs/v1_5_acceptance_checklist.md`
 
-## V1 状态
+## 当前限制
 
-当前版本已完成 `V1` 范围内的开发与测试收口，可作为本地演示和继续迭代的基线版本。
+- 当前只保证中文字库工作
+- 英文、数字、标点及未入库字符会按缺字跳过
+- 仅支持文本框输入，不支持文件上传
+- 依赖本地文件系统，不支持分布式部署
+- 暂无生成文件清理策略
+- 移动端仅基础可用
+- 当前描红强度使用固定模式值，未开放更细粒度参数
+
+## 版本状态
+
+### V1
+
+`V1` 已完成基础能力闭环：
+- 双样式字帖生成
+- 预览、PNG、PDF、缺字处理
+
+### V1.5
+
+`V1.5` 已完成基础架构升级：
+- 引入统一主字库 `layout_engine_chars`
+- 布局模型升级为 `slot/draw`
+- 渲染支持 `TRACE/COPY`
+- 描红浅色化通过渲染层完成
+
+当前版本可以作为后续继续演进 `fallback`、更细粒度描红参数、运行治理的稳定基线。
