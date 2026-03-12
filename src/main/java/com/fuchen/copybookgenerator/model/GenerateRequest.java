@@ -14,6 +14,9 @@ public class GenerateRequest {
     @NotNull(message = "请选择输出格式")
     private OutputFormat outputFormat = OutputFormat.PNG;
 
+    @NotNull(message = "请选择练习方式")
+    private PracticeMode practiceMode = PracticeMode.TRACE;
+
     public String getText() {
         return text;
     }
@@ -36,5 +39,13 @@ public class GenerateRequest {
 
     public void setOutputFormat(OutputFormat outputFormat) {
         this.outputFormat = outputFormat;
+    }
+
+    public PracticeMode getPracticeMode() {
+        return practiceMode;
+    }
+
+    public void setPracticeMode(PracticeMode practiceMode) {
+        this.practiceMode = practiceMode;
     }
 }

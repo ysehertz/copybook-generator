@@ -25,6 +25,8 @@ public class CopybookProperties {
     private double standardPaddingRatio = 0.12d;
     private double compactPaddingRatio = 0.04d;
     private int compactTargetGlyphHeight = 300;
+    private float traceAlpha = 1.0f;
+    private float copyAlpha = 0.36f;
     private Path generatedRoot = Path.of("generated");
 
     public Path getResourceRoot() {
@@ -169,6 +171,22 @@ public class CopybookProperties {
 
     public void setCompactTargetGlyphHeight(int compactTargetGlyphHeight) {
         this.compactTargetGlyphHeight = compactTargetGlyphHeight;
+    }
+
+    public float getTraceAlpha() {
+        return traceAlpha;
+    }
+
+    public void setTraceAlpha(float traceAlpha) {
+        this.traceAlpha = traceAlpha;
+    }
+
+    public float getCopyAlpha() {
+        return copyAlpha;
+    }
+
+    public void setCopyAlpha(float copyAlpha) {
+        this.copyAlpha = copyAlpha;
     }
 
     public Path getGeneratedRoot() {

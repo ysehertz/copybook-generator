@@ -2,12 +2,15 @@ package com.fuchen.copybookgenerator.service.render;
 
 import com.fuchen.copybookgenerator.config.CopybookProperties;
 import com.fuchen.copybookgenerator.model.CopybookStyle;
+import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.LayoutLine;
 import com.fuchen.copybookgenerator.model.LayoutPage;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
 import com.fuchen.copybookgenerator.model.PlacedGlyph;
+import java.awt.AlphaComposite;
 import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Composite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Stroke;
@@ -35,7 +38,7 @@ public class CopybookPageImageRenderer {
         this.copybookProperties = copybookProperties;
     }
 
-    public BufferedImage renderPage(LayoutPlan layoutPlan, LayoutPage layoutPage) {
+    public BufferedImage renderPage(GenerateRequest request, LayoutPlan layoutPlan, LayoutPage layoutPage) {
         BufferedImage canvas = new BufferedImage(
                 layoutPlan.getPageWidth(),
                 layoutPlan.getPageHeight(),
@@ -50,9 +53,9 @@ public class CopybookPageImageRenderer {
             graphics.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
 
             if (layoutPlan.getStyle() == CopybookStyle.STANDARD) {
-                renderStandardPage(graphics, layoutPage);
+                renderStandardPage(graphics, request, layoutPage);
             } else {
-                renderCompactPage(graphics, layoutPlan, layoutPage);
+                renderCompactPage(graphics, request, layoutPlan, layoutPage);
             }
             return canvas;
         } finally {
@@ -60,18 +63,18 @@ public class CopybookPageImageRenderer {
         }
     }
 
-    private void renderStandardPage(Graphics2D graphics, LayoutPage layoutPage) {
+    private void renderStandardPage(Graphics2D graphics, GenerateRequest request, LayoutPage layoutPage) {
         Stroke defaultStroke = graphics.getStroke();
         for (LayoutLine line : layoutPage.getLines()) {
             for (PlacedGlyph glyph : line.getPlacedGlyphs()) {
                 drawStandardCell(graphics, glyph);
-                drawGlyph(graphics, glyph);
+                drawGlyph(graphics, request, glyph);
             }
         }
         graphics.setStroke(defaultStroke);
     }
 
-    private void renderCompactPage(Graphics2D graphics, LayoutPlan layoutPlan, LayoutPage layoutPage) {
+    private void renderCompactPage(Graphics2D graphics, GenerateRequest request, LayoutPlan layoutPlan, LayoutPage layoutPage) {
         Stroke defaultStroke = graphics.getStroke();
         graphics.setColor(GUIDE_LINE_COLOR);
         graphics.setStroke(new BasicStroke(2f));
@@ -87,7 +90,7 @@ public class CopybookPageImageRenderer {
                     guideY
             );
             for (PlacedGlyph glyph : line.getPlacedGlyphs()) {
-                drawGlyph(graphics, glyph);
+                drawGlyph(graphics, request, glyph);
             }
         }
         graphics.setStroke(defaultStroke);
@@ -113,13 +116,20 @@ public class CopybookPageImageRenderer {
         graphics.drawLine(x + width, y, x, y + height);
     }
 
-    private void drawGlyph(Graphics2D graphics, PlacedGlyph glyph) {
+    private void drawGlyph(Graphics2D graphics, GenerateRequest request, PlacedGlyph glyph) {
         BufferedImage glyphImage = loadGlyphImage(Path.of(glyph.getImagePath()));
         int targetX = glyph.getDrawX();
         int targetY = glyph.getDrawY();
         int targetWidth = Math.max(1, glyph.getDrawWidth());
         int targetHeight = Math.max(1, glyph.getDrawHeight());
-        graphics.drawImage(glyphImage, targetX, targetY, targetWidth, targetHeight, null);
+        Composite defaultComposite = graphics.getComposite();
+        try {
+            float alpha = GlyphRenderTone.from(request.getPracticeMode(), copybookProperties).getAlpha();
+            graphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            graphics.drawImage(glyphImage, targetX, targetY, targetWidth, targetHeight, null);
+        } finally {
+            graphics.setComposite(defaultComposite);
+        }
     }
 
     private BufferedImage loadGlyphImage(Path glyphPath) {

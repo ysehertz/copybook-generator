@@ -40,7 +40,9 @@ class CopybookPageTemplateRenderingTest {
                 .andExpect(content().string(containsString("输入与配置")))
                 .andExpect(content().string(containsString("结果展示")))
                 .andExpect(content().string(containsString("默认纸张：A4 竖版")))
-                .andExpect(content().string(containsString("生成字帖")));
+                .andExpect(content().string(containsString("生成字帖")))
+                .andExpect(content().string(containsString("临摹")))
+                .andExpect(content().string(containsString("描红")));
     }
 
     @Test
@@ -50,6 +52,7 @@ class CopybookPageTemplateRenderingTest {
         mockMvc.perform(post("/generate")
                         .param("text", "春眠不觉晓")
                         .param("style", "COMPACT")
+                        .param("practiceMode", "COPY")
                         .param("outputFormat", "PDF"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
@@ -58,7 +61,8 @@ class CopybookPageTemplateRenderingTest {
                 .andExpect(content().string(containsString("这些字符当前词库不支持，已自动跳过")))
                 .andExpect(content().string(containsString("<img")))
                 .andExpect(content().string(containsString("查看原图")))
-                .andExpect(content().string(containsString("春眠不觉晓")));
+                .andExpect(content().string(containsString("春眠不觉晓")))
+                .andExpect(content().string(containsString("COPY")));
     }
 
     @Test

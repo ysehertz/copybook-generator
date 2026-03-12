@@ -27,4 +27,6 @@ copybook:
   standard-padding-ratio: 0.12
   compact-padding-ratio: 0.04
   compact-target-glyph-height: 300
+  trace-alpha: 1.0
+  copy-alpha: 0.36
   generated-root: generated

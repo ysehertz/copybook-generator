@@ -15,6 +15,7 @@ import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
 import com.fuchen.copybookgenerator.model.OutputFormat;
 import com.fuchen.copybookgenerator.model.PlacedGlyph;
+import com.fuchen.copybookgenerator.model.PracticeMode;
 import com.fuchen.copybookgenerator.service.dictionary.FileSystemDictionaryService;
 import com.fuchen.copybookgenerator.service.export.FileSystemExportService;
 import com.fuchen.copybookgenerator.service.layout.PlaceholderLayoutService;
@@ -134,6 +135,52 @@ class CopybookLayoutWorkflowTest {
     }
 
     @Test
+    void shouldRenderTraceAndCopyDifferentlyForStandard() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("你", 180, 300),
+                glyph("好", 240, 300)
+        );
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+        CopybookPageImageRenderer renderer = new CopybookPageImageRenderer(properties);
+
+        GenerateRequest traceRequest = request("你好", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE);
+        LayoutPlan tracePlan = layoutService.plan(traceRequest, dictionaryService.scan(traceRequest));
+        BufferedImage traceImage = renderer.renderPage(traceRequest, tracePlan, tracePlan.getPages().get(0));
+
+        GenerateRequest copyRequest = request("你好", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.COPY);
+        LayoutPlan copyPlan = layoutService.plan(copyRequest, dictionaryService.scan(copyRequest));
+        BufferedImage copyImage = renderer.renderPage(copyRequest, copyPlan, copyPlan.getPages().get(0));
+
+        assertFalse(imagesMatchInGlyphArea(traceImage, copyImage, tracePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs()));
+        assertTrue(averageDarkness(traceImage, tracePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs())
+                > averageDarkness(copyImage, copyPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs()) + 30.0d);
+    }
+
+    @Test
+    void shouldRenderTraceAndCopyDifferentlyForCompact() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("你", 120, 300),
+                glyph("好", 260, 300)
+        );
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+        CopybookPageImageRenderer renderer = new CopybookPageImageRenderer(properties);
+
+        GenerateRequest traceRequest = request("你好", CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE);
+        LayoutPlan tracePlan = layoutService.plan(traceRequest, dictionaryService.scan(traceRequest));
+        BufferedImage traceImage = renderer.renderPage(traceRequest, tracePlan, tracePlan.getPages().get(0));
+
+        GenerateRequest copyRequest = request("你好", CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.COPY);
+        LayoutPlan copyPlan = layoutService.plan(copyRequest, dictionaryService.scan(copyRequest));
+        BufferedImage copyImage = renderer.renderPage(copyRequest, copyPlan, copyPlan.getPages().get(0));
+
+        assertFalse(imagesMatchInGlyphArea(traceImage, copyImage, tracePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs()));
+        assertTrue(averageDarkness(traceImage, tracePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs())
+                > averageDarkness(copyImage, copyPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs()) + 30.0d);
+    }
+
+    @Test
     void shouldGenerateMultiplePreviewImagesAndZipForMultiPagePng() throws IOException {
         TestServices services = createServices(glyph("你", 200, 300));
 
@@ -164,7 +211,7 @@ class CopybookLayoutWorkflowTest {
         TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
-                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PDF));
+                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PDF, PracticeMode.COPY));
 
         assertTrue(result.isSuccess());
         Path pdfPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.pdf");
@@ -387,10 +434,15 @@ class CopybookLayoutWorkflowTest {
     }
 
     private GenerateRequest request(String text, CopybookStyle style, OutputFormat outputFormat) {
+        return request(text, style, outputFormat, PracticeMode.TRACE);
+    }
+
+    private GenerateRequest request(String text, CopybookStyle style, OutputFormat outputFormat, PracticeMode practiceMode) {
         GenerateRequest request = new GenerateRequest();
         request.setText(text);
         request.setStyle(style);
         request.setOutputFormat(outputFormat);
+        request.setPracticeMode(practiceMode);
         return request;
     }
 
@@ -418,6 +470,35 @@ class CopybookLayoutWorkflowTest {
         assertEquals(glyph.getDrawY(), glyph.getY());
         assertEquals(glyph.getDrawWidth(), glyph.getWidth());
         assertEquals(glyph.getDrawHeight(), glyph.getHeight());
+    }
+
+    private boolean imagesMatchInGlyphArea(BufferedImage left, BufferedImage right, List<PlacedGlyph> glyphs) {
+        for (PlacedGlyph glyph : glyphs) {
+            for (int x = glyph.getDrawX(); x < glyph.getDrawX() + glyph.getDrawWidth(); x++) {
+                for (int y = glyph.getDrawY(); y < glyph.getDrawY() + glyph.getDrawHeight(); y++) {
+                    if (left.getRGB(x, y) != right.getRGB(x, y)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    private double averageDarkness(BufferedImage image, List<PlacedGlyph> glyphs) {
+        long sampleCount = 0L;
+        long totalDarkness = 0L;
+        for (PlacedGlyph glyph : glyphs) {
+            for (int x = glyph.getDrawX(); x < glyph.getDrawX() + glyph.getDrawWidth(); x++) {
+                for (int y = glyph.getDrawY(); y < glyph.getDrawY() + glyph.getDrawHeight(); y++) {
+                    Color color = new Color(image.getRGB(x, y));
+                    int brightness = (color.getRed() + color.getGreen() + color.getBlue()) / 3;
+                    totalDarkness += 255 - brightness;
+                    sampleCount++;
+                }
+            }
+        }
+        return sampleCount == 0L ? 0.0d : (double) totalDarkness / sampleCount;
     }
 
     private record TestGlyph(String character, int width, int height, boolean compact) {

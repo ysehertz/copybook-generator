@@ -14,6 +14,7 @@ import com.fuchen.copybookgenerator.model.CopybookStyle;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.OutputFormat;
+import com.fuchen.copybookgenerator.model.PracticeMode;
 import com.fuchen.copybookgenerator.service.CopybookGenerationService;
 import java.util.HexFormat;
 import org.junit.jupiter.api.Test;
@@ -42,14 +43,17 @@ class CopybookPageControllerTest {
                 .andExpect(content().string(containsString("输入与配置")))
                 .andExpect(content().string(containsString("结果展示")))
                 .andExpect(content().string(containsString("STANDARD")))
-                .andExpect(content().string(containsString("COMPACT")));
+                .andExpect(content().string(containsString("COMPACT")))
+                .andExpect(content().string(containsString("临摹")))
+                .andExpect(content().string(containsString("描红")));
     }
 
     @Test
     void shouldRenderRealResultAfterFormSubmit() throws Exception {
-        mockMvc.perform(post("/generate")
+                mockMvc.perform(post("/generate")
                         .param("text", "你好")
                         .param("style", "STANDARD")
+                        .param("practiceMode", "COPY")
                         .param("outputFormat", "PNG"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
@@ -57,7 +61,9 @@ class CopybookPageControllerTest {
                 .andExpect(content().string(containsString("下载生成结果")))
                 .andExpect(content().string(containsString("<img")))
                 .andExpect(content().string(containsString("/generated/preview/")))
-                .andExpect(content().string(containsString("/generated/download/")));
+                .andExpect(content().string(containsString("/generated/download/")))
+                .andExpect(content().string(containsString("练习方式")))
+                .andExpect(content().string(containsString("COPY")));
     }
 
     @Test
@@ -165,6 +171,7 @@ class CopybookPageControllerTest {
         request.setText(text);
         request.setStyle(style);
         request.setOutputFormat(outputFormat);
+        request.setPracticeMode(PracticeMode.TRACE);
         return request;
     }
 }

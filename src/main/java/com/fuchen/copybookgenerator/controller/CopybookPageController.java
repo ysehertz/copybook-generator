@@ -4,6 +4,7 @@ import com.fuchen.copybookgenerator.model.CopybookStyle;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.OutputFormat;
+import com.fuchen.copybookgenerator.model.PracticeMode;
 import com.fuchen.copybookgenerator.service.CopybookGenerationService;
 import com.fuchen.copybookgenerator.service.storage.TaskStorageService;
 import java.io.IOException;
@@ -100,12 +101,17 @@ public class CopybookPageController {
                 new FormatOption(OutputFormat.PNG, "图片下载", "适合逐页查看与分享；单页下载 PNG，多页自动打包为 ZIP。"),
                 new FormatOption(OutputFormat.PDF, "文档下载", "适合打印与归档；会导出为一个多页 PDF 文档。")
         ));
+        model.addAttribute("practiceModeOptions", List.of(
+                new PracticeModeOption(PracticeMode.TRACE, "临摹", "保持深色字形，适合看字临写。"),
+                new PracticeModeOption(PracticeMode.COPY, "描红", "将底字变浅，适合直接覆盖描写。")
+        ));
     }
 
     private GenerateRequest defaultRequest() {
         GenerateRequest request = new GenerateRequest();
         request.setStyle(CopybookStyle.STANDARD);
         request.setOutputFormat(OutputFormat.PNG);
+        request.setPracticeMode(PracticeMode.TRACE);
         return request;
     }
 
@@ -113,5 +119,8 @@ public class CopybookPageController {
     }
 
     public record FormatOption(OutputFormat value, String title, String description) {
+    }
+
+    public record PracticeModeOption(PracticeMode value, String title, String description) {
     }
 }

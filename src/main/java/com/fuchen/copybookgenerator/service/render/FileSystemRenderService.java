@@ -33,7 +33,7 @@ public class FileSystemRenderService implements RenderService {
         List<String> previewUrls = new ArrayList<>();
         List<Path> previewPaths = new ArrayList<>();
         for (LayoutPage page : layoutPlan.getPages()) {
-            BufferedImage image = pageImageRenderer.renderPage(layoutPlan, page);
+            BufferedImage image = pageImageRenderer.renderPage(request, layoutPlan, page);
             Path previewPath = taskStorageService.resolvePreviewPath(taskId, page.getPageNumber());
             try {
                 ImageIO.write(image, "png", previewPath.toFile());
