@@ -61,8 +61,8 @@ public class CopybookPageController {
 
     @GetMapping(value = "/generated/preview/{taskId}/{fileName:.+}")
     @ResponseBody
-    public ResponseEntity<Resource> preview(@PathVariable String taskId,
-                                            @PathVariable String fileName) {
+    public ResponseEntity<Resource> preview(@PathVariable("taskId") String taskId,
+                                            @PathVariable("fileName") String fileName) {
         try {
             Resource resource = taskStorageService.loadTaskResource(taskId, fileName);
             return ResponseEntity.ok()
@@ -75,8 +75,8 @@ public class CopybookPageController {
 
     @GetMapping(value = "/generated/download/{taskId}/{fileName:.+}")
     @ResponseBody
-    public ResponseEntity<Resource> download(@PathVariable String taskId,
-                                             @PathVariable String fileName) {
+    public ResponseEntity<Resource> download(@PathVariable("taskId") String taskId,
+                                             @PathVariable("fileName") String fileName) {
         try {
             Resource resource = taskStorageService.loadTaskResource(taskId, fileName);
             MediaType mediaType = MediaTypeFactory.getMediaType(fileName).orElse(MediaType.APPLICATION_OCTET_STREAM);

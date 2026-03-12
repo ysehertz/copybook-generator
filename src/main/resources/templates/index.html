@@ -228,6 +228,8 @@
         }
 
         .choice-card {
+            display: block;
+            position: relative;
             height: 100%;
             padding: 18px;
             border: 1px solid rgba(145, 123, 96, 0.2);
@@ -260,15 +262,55 @@
         }
 
         .choice-title {
+            display: block;
             font-size: 18px;
             font-weight: 700;
         }
 
-        .choice-desc {
-            margin-top: 8px;
-            color: var(--muted);
-            line-height: 1.7;
-            font-size: 14px;
+        .choice-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .choice-hint {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            background: rgba(138, 77, 47, 0.12);
+            color: var(--primary);
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .choice-tooltip {
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            bottom: calc(100% + 10px);
+            z-index: 2;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(44, 36, 28, 0.94);
+            color: #fffdf8;
+            line-height: 1.6;
+            font-size: 13px;
+            box-shadow: 0 16px 32px rgba(44, 36, 28, 0.2);
+            opacity: 0;
+            transform: translateY(6px);
+            pointer-events: none;
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .choice-card:hover .choice-tooltip,
+        .choice-input:focus-visible + .choice-card .choice-tooltip {
+            opacity: 1;
+            transform: translateY(0);
         }
 
         .inline-tips {
@@ -615,9 +657,12 @@
                                    th:field="*{style}"
                                    th:value="${styleOption.value}">
                             <span class="choice-card">
+<!--                                <span class="choice-tooltip" th:text="${styleOption.description}"></span>-->
                                 <span class="choice-kicker" th:text="${styleOption.value}"></span>
                                 <span class="choice-title" th:text="${styleOption.title}"></span>
-                                <span class="choice-desc" th:text="${styleOption.description}"></span>
+<!--                                <span class="choice-meta">-->
+<!--                                    <span class="choice-hint" aria-hidden="true">?</span>-->
+<!--                                </span>-->
                             </span>
                         </label>
                     </div>
@@ -635,9 +680,12 @@
                                    th:field="*{outputFormat}"
                                    th:value="${formatOption.value}">
                             <span class="choice-card">
+<!--                                <span class="choice-tooltip" th:text="${formatOption.description}"></span>-->
                                 <span class="choice-kicker" th:text="${formatOption.value}"></span>
                                 <span class="choice-title" th:text="${formatOption.title}"></span>
-                                <span class="choice-desc" th:text="${formatOption.description}"></span>
+<!--                                <span class="choice-meta">-->
+<!--                                    <span class="choice-hint" aria-hidden="true">?</span>-->
+<!--                                </span>-->
                             </span>
                         </label>
                     </div>
