@@ -8,187 +8,757 @@
         :root {
             color-scheme: light;
             font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+            --bg: #f4f1ea;
+            --paper: #fffdf8;
+            --panel: rgba(255, 255, 255, 0.82);
+            --line: #dfd6c6;
+            --text: #2c241c;
+            --muted: #74685a;
+            --primary: #8a4d2f;
+            --primary-soft: #f3e5db;
+            --success: #256f4f;
+            --success-soft: #eaf7f0;
+            --warning: #9b6b12;
+            --warning-soft: #fcf5df;
+            --danger: #a63d31;
+            --danger-soft: #fdebe7;
+            --shadow: 0 18px 48px rgba(76, 55, 33, 0.08);
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
 
         body {
             margin: 0;
-            background: #f5f5f5;
-            color: #222;
+            color: var(--text);
+            background:
+                    radial-gradient(circle at top, rgba(255, 255, 255, 0.85), transparent 40%),
+                    linear-gradient(180deg, #f6f1e7 0%, #f2eee6 100%);
         }
 
-        .page {
-            max-width: 960px;
+        a {
+            color: inherit;
+        }
+
+        .page-shell {
+            width: min(1180px, calc(100% - 32px));
             margin: 0 auto;
-            padding: 32px 16px 48px;
+            padding: 32px 0 56px;
         }
 
-        .card {
-            background: #fff;
-            border: 1px solid #d9d9d9;
-            border-radius: 12px;
-            padding: 24px;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.04);
+        .hero,
+        .panel {
+            border: 1px solid rgba(154, 129, 98, 0.18);
+            border-radius: var(--radius-lg);
+            background: var(--panel);
+            backdrop-filter: blur(12px);
+            box-shadow: var(--shadow);
         }
 
-        h1, h2 {
-            margin-top: 0;
+        .hero {
+            padding: 32px;
+            background:
+                    linear-gradient(135deg, rgba(255, 248, 240, 0.96), rgba(255, 255, 255, 0.92)),
+                    var(--panel);
         }
 
-        .form-grid {
+        .hero-grid,
+        .workspace {
             display: grid;
-            gap: 16px;
+            gap: 24px;
         }
 
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-weight: 600;
+        .eyebrow {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(138, 77, 47, 0.1);
+            color: var(--primary);
+            font-size: 14px;
+            font-weight: 700;
         }
 
-        textarea, select, button {
-            width: 100%;
-            box-sizing: border-box;
-            font: inherit;
+        h1,
+        h2,
+        h3,
+        p {
+            margin: 0;
         }
 
-        textarea, select {
-            padding: 10px 12px;
-            border: 1px solid #c7c7c7;
-            border-radius: 8px;
-            background: #fff;
+        h1 {
+            margin-top: 16px;
+            font-size: clamp(32px, 5vw, 48px);
+            line-height: 1.15;
         }
 
-        textarea {
-            min-height: 180px;
-            resize: vertical;
+        .hero p {
+            margin-top: 14px;
+            max-width: 720px;
+            color: var(--muted);
+            font-size: 16px;
+            line-height: 1.75;
         }
 
-        button {
-            padding: 12px 16px;
-            border: none;
-            border-radius: 8px;
-            background: #1f5fbf;
-            color: #fff;
-            cursor: pointer;
+        .support-grid,
+        .stats-grid,
+        .result-meta {
+            display: grid;
+            gap: 14px;
         }
 
-        .error-list {
-            margin: 0 0 16px;
-            padding: 12px 16px;
-            border-radius: 8px;
-            background: #fff2f0;
-            color: #b42318;
-        }
-
-        .result {
+        .support-grid {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             margin-top: 24px;
         }
 
-        .result-grid {
-            display: grid;
-            gap: 12px;
+        .support-card {
+            padding: 18px;
+            border: 1px solid rgba(154, 129, 98, 0.18);
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.7);
         }
 
-        .tag-list {
+        .support-card strong {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .support-card span {
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .workspace {
+            margin-top: 24px;
+            align-items: start;
+        }
+
+        .panel {
+            padding: 28px;
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .panel-heading p {
+            margin-top: 8px;
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .muted-note {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .form-layout {
+            display: grid;
+            gap: 22px;
+        }
+
+        .field-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .field-hint {
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 260px;
+            padding: 18px 18px 20px;
+            border: 1px solid rgba(145, 123, 96, 0.25);
+            border-radius: var(--radius-md);
+            background: var(--paper);
+            color: var(--text);
+            font: inherit;
+            font-size: 16px;
+            line-height: 1.75;
+            resize: vertical;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+        }
+
+        textarea:focus,
+        .choice-input:focus-visible + .choice-card {
+            outline: none;
+            border-color: rgba(138, 77, 47, 0.52);
+            box-shadow: 0 0 0 4px rgba(138, 77, 47, 0.12);
+        }
+
+        .choice-grid {
+            display: grid;
+            gap: 14px;
+        }
+
+        .choice-label {
+            display: block;
+            cursor: pointer;
+        }
+
+        .choice-input {
+            position: absolute;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .choice-card {
+            height: 100%;
+            padding: 18px;
+            border: 1px solid rgba(145, 123, 96, 0.2);
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.72);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+
+        .choice-label:hover .choice-card {
+            transform: translateY(-1px);
+            border-color: rgba(138, 77, 47, 0.28);
+        }
+
+        .choice-input:checked + .choice-card {
+            border-color: rgba(138, 77, 47, 0.6);
+            background: linear-gradient(180deg, rgba(243, 229, 219, 0.9), rgba(255, 255, 255, 0.95));
+            box-shadow: 0 12px 28px rgba(138, 77, 47, 0.14);
+        }
+
+        .choice-kicker {
+            display: inline-flex;
+            margin-bottom: 10px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(138, 77, 47, 0.1);
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+        }
+
+        .choice-title {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .choice-desc {
+            margin-top: 8px;
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .inline-tips {
+            display: grid;
+            gap: 10px;
+            padding: 16px 18px;
+            border: 1px dashed rgba(145, 123, 96, 0.24);
+            border-radius: var(--radius-md);
+            background: rgba(255, 253, 248, 0.72);
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .message-box {
+            padding: 16px 18px;
+            border-radius: var(--radius-md);
+            border: 1px solid transparent;
+            line-height: 1.7;
+        }
+
+        .message-box ul {
+            margin: 8px 0 0;
+            padding-left: 18px;
+        }
+
+        .message-box.error {
+            border-color: rgba(166, 61, 49, 0.18);
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .actions {
             display: flex;
             flex-wrap: wrap;
-            gap: 8px;
-            padding: 0;
-            margin: 0;
-            list-style: none;
+            align-items: center;
+            gap: 14px;
         }
 
-        .tag {
-            padding: 4px 10px;
+        .primary-button,
+        .download-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 48px;
+            padding: 0 22px;
+            border: none;
             border-radius: 999px;
-            background: #eef4ff;
-            color: #224b8f;
+            background: linear-gradient(135deg, #8a4d2f, #b26944);
+            color: #fff;
+            font: inherit;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 10px 24px rgba(138, 77, 47, 0.25);
+            cursor: pointer;
         }
 
-        .muted {
-            color: #666;
+        .primary-button:hover,
+        .download-button:hover {
+            filter: brightness(1.03);
         }
 
-        @media (min-width: 768px) {
-            .form-grid.two-columns {
-                grid-template-columns: 1fr 1fr;
+        .result-panel {
+            min-height: 100%;
+            background:
+                    linear-gradient(180deg, rgba(255, 255, 255, 0.92), rgba(250, 245, 236, 0.96)),
+                    var(--panel);
+        }
+
+        .status-banner {
+            display: grid;
+            gap: 10px;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 18px;
+        }
+
+        .status-banner.success {
+            background: var(--success-soft);
+            color: var(--success);
+        }
+
+        .status-banner.failure {
+            background: var(--danger-soft);
+            color: var(--danger);
+        }
+
+        .status-chip {
+            display: inline-flex;
+            width: fit-content;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            background: rgba(255, 255, 255, 0.65);
+        }
+
+        .stats-grid {
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            margin: 18px 0;
+        }
+
+        .stat-card {
+            padding: 16px;
+            border-radius: var(--radius-md);
+            background: rgba(255, 255, 255, 0.74);
+            border: 1px solid rgba(145, 123, 96, 0.16);
+        }
+
+        .stat-card .label {
+            display: block;
+            color: var(--muted);
+            font-size: 13px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .value {
+            font-size: 26px;
+            font-weight: 700;
+        }
+
+        .result-meta {
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-bottom: 18px;
+        }
+
+        .meta-card,
+        .notice-card,
+        .empty-state {
+            padding: 18px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(145, 123, 96, 0.16);
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .notice-card.warning {
+            background: var(--warning-soft);
+            border-color: rgba(155, 107, 18, 0.18);
+        }
+
+        .notice-card h3,
+        .meta-card h3 {
+            font-size: 16px;
+            margin-bottom: 8px;
+        }
+
+        .meta-card p,
+        .notice-card p,
+        .empty-state p {
+            color: var(--muted);
+            line-height: 1.7;
+            font-size: 14px;
+        }
+
+        .download-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+            margin-top: 12px;
+        }
+
+        .download-rule {
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .chip-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .chip {
+            display: inline-flex;
+            align-items: center;
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.72);
+            border: 1px solid rgba(155, 107, 18, 0.16);
+            color: #7d5810;
+            font-weight: 700;
+        }
+
+        .preview-section {
+            margin-top: 20px;
+        }
+
+        .preview-section h3 {
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .preview-help {
+            margin-bottom: 16px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .preview-list {
+            display: grid;
+            gap: 18px;
+            max-height: 1080px;
+            padding-right: 6px;
+            overflow-y: auto;
+        }
+
+        .preview-card {
+            padding: 18px;
+            border-radius: 20px;
+            background: #f8f5ef;
+            border: 1px solid rgba(145, 123, 96, 0.16);
+        }
+
+        .preview-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .preview-page {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .preview-open {
+            color: var(--primary);
+            font-size: 14px;
+            text-decoration: none;
+        }
+
+        .preview-frame {
+            display: block;
+            overflow: hidden;
+            border-radius: 16px;
+            background: #fff;
+            border: 1px solid rgba(145, 123, 96, 0.12);
+        }
+
+        .preview-frame img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .empty-state {
+            display: grid;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.52);
+        }
+
+        @media (min-width: 960px) {
+            .workspace {
+                grid-template-columns: minmax(0, 1.02fr) minmax(360px, 0.98fr);
+            }
+
+            .choice-grid.two-column {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 959px) {
+            .page-shell {
+                width: min(100% - 24px, 920px);
+                padding-top: 20px;
+            }
+
+            .hero,
+            .panel {
+                padding: 22px;
+            }
+
+            textarea {
+                min-height: 220px;
             }
         }
     </style>
 </head>
-<body>
-<main class="page">
-    <section class="card">
-        <h1>字帖生成器</h1>
-        <p class="muted">输入文本后生成真实字帖预览，并按所选格式导出 PNG 或 PDF。</p>
-
-        <form th:action="@{/generate}" th:object="${generateRequest}" method="post" class="form-grid">
-            <div th:if="${#fields.hasErrors('*')}" class="error-list">
-                <div th:each="err : ${#fields.errors('*')}" th:text="${err}"></div>
-            </div>
-
+<body th:attr="data-result-ready=${generateResult != null}">
+<main class="page-shell" id="top">
+    <section class="hero">
+        <div class="hero-grid">
             <div>
-                <label for="text">输入文本</label>
-                <textarea id="text" th:field="*{text}" placeholder="请输入要生成的文字，支持手动换行。"></textarea>
+                <span class="eyebrow">Spring Boot + Thymeleaf 单页面</span>
+                <h1>字帖生成器</h1>
+                <p>输入文本后即可生成 A4 竖版字帖，保留手动换行，其余内容自动分页。当前支持经典田字格与紧凑横线格两种样式，并可导出 PNG 或 PDF。</p>
             </div>
-
-            <div class="form-grid two-columns">
-                <div>
-                    <label for="style">字帖样式</label>
-                    <select id="style" th:field="*{style}">
-                        <option th:each="style : ${styles}"
-                                th:value="${style}"
-                                th:text="${style}"></option>
-                    </select>
+            <div class="support-grid">
+                <div class="support-card">
+                    <strong>STANDARD</strong>
+                    <span>经典田字格字帖，适合逐字观察结构与笔画位置，常用于基础练字演示。</span>
                 </div>
-
-                <div>
-                    <label for="outputFormat">输出格式</label>
-                    <select id="outputFormat" th:field="*{outputFormat}">
-                        <option th:each="format : ${outputFormats}"
-                                th:value="${format}"
-                                th:text="${format}"></option>
-                    </select>
+                <div class="support-card">
+                    <strong>COMPACT</strong>
+                    <span>紧凑横线字帖，页面利用率更高，适合连续练写与更长文本内容。</span>
                 </div>
             </div>
+        </div>
+    </section>
 
-            <div>
-                <button type="submit">生成</button>
-            </div>
-        </form>
-
-        <section th:if="${generateResult != null}" class="result">
-            <h2>生成结果</h2>
-            <div class="result-grid">
-                <div><strong>任务 ID：</strong><span th:text="${generateResult.taskId}"></span></div>
-                <div><strong>状态：</strong><span th:text="${generateResult.success ? '成功' : '失败'}"></span></div>
-                <div><strong>说明：</strong><span th:text="${generateResult.message}"></span></div>
-                <div><strong>页数：</strong><span th:text="${generateResult.pageCount}"></span></div>
-                <div><strong>跳过字符数：</strong><span th:text="${generateResult.skippedCharCount}"></span></div>
+    <section class="workspace" id="single-page-layout">
+        <section class="panel">
+            <div class="panel-heading">
                 <div>
-                    <strong>下载链接：</strong>
-                    <a th:href="${generateResult.downloadUrl}" th:text="${generateResult.downloadUrl}"></a>
+                    <h2>输入与配置</h2>
+                    <p>直接在当前页面生成，不跳转到新页面。系统会保留你的输入内容、样式选择和输出格式。</p>
                 </div>
-                <div>
-                    <strong>预览链接：</strong>
-                    <ul class="tag-list">
-                        <li th:each="previewUrl : ${generateResult.previewUrls}" class="tag">
-                            <a th:href="${previewUrl}" th:text="${previewUrl}"></a>
-                        </li>
+                <span class="muted-note">默认纸张：A4 竖版</span>
+            </div>
+
+            <form th:action="@{/generate}" th:object="${generateRequest}" method="post" class="form-layout">
+                <div th:if="${#fields.hasErrors('*')}" class="message-box error" role="alert" id="form-error-summary">
+                    <strong>请先补全输入内容</strong>
+                    <ul>
+                        <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>
                     </ul>
                 </div>
-                <div>
-                    <strong>缺失字符：</strong>
-                    <span th:if="${#lists.isEmpty(generateResult.missingChars)}" class="muted">无</span>
-                    <ul th:if="${!#lists.isEmpty(generateResult.missingChars)}" class="tag-list">
-                        <li th:each="missingChar : ${generateResult.missingChars}"
-                            class="tag"
-                            th:text="${missingChar}"></li>
-                    </ul>
+
+                <section>
+                    <div class="field-label">
+                        <label for="text">练习文本</label>
+                        <span class="field-hint">支持手动换行；提交后保留本次输入</span>
+                    </div>
+                    <textarea id="text"
+                              th:field="*{text}"
+                              placeholder="例如：\n春眠不觉晓\n处处闻啼鸟"></textarea>
+                </section>
+
+                <section>
+                    <div class="field-label">
+                        <span>字帖样式</span>
+                        <span class="field-hint">请选择最适合当前练习目标的版式</span>
+                    </div>
+                    <div class="choice-grid two-column">
+                        <label th:each="styleOption : ${styleOptions}" class="choice-label">
+                            <input class="choice-input"
+                                   type="radio"
+                                   th:field="*{style}"
+                                   th:value="${styleOption.value}">
+                            <span class="choice-card">
+                                <span class="choice-kicker" th:text="${styleOption.value}"></span>
+                                <span class="choice-title" th:text="${styleOption.title}"></span>
+                                <span class="choice-desc" th:text="${styleOption.description}"></span>
+                            </span>
+                        </label>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="field-label">
+                        <span>输出格式</span>
+                        <span class="field-hint">生成后仍可直接在当前页面查看预览</span>
+                    </div>
+                    <div class="choice-grid two-column">
+                        <label th:each="formatOption : ${formatOptions}" class="choice-label">
+                            <input class="choice-input"
+                                   type="radio"
+                                   th:field="*{outputFormat}"
+                                   th:value="${formatOption.value}">
+                            <span class="choice-card">
+                                <span class="choice-kicker" th:text="${formatOption.value}"></span>
+                                <span class="choice-title" th:text="${formatOption.title}"></span>
+                                <span class="choice-desc" th:text="${formatOption.description}"></span>
+                            </span>
+                        </label>
+                    </div>
+                </section>
+
+                <div class="inline-tips">
+                    <div>生成规则：缺字不会中断生成，这些字符会自动跳过并在结果区提示。</div>
+                    <div>下载说明：单页 PNG 下载为 `copybook.png`，多页 PNG 自动打包为 `copybook.zip`，PDF 导出为多页 `copybook.pdf`。</div>
                 </div>
+
+                <div class="actions">
+                    <button type="submit" class="primary-button">生成字帖</button>
+                    <span class="muted-note">提交后页面仍停留在当前单页，并自动定位到结果区。</span>
+                </div>
+            </form>
+        </section>
+
+        <section class="panel result-panel" id="result-section">
+            <div class="panel-heading">
+                <div>
+                    <h2>结果展示</h2>
+                    <p>展示任务状态、下载入口、缺字说明与多页预览。成功后可直接滚动查看所有页面。</p>
+                </div>
+            </div>
+
+            <div th:if="${generateResult == null}" class="empty-state">
+                <h3>等待生成</h3>
+                <p>填写文本并点击“生成字帖”后，这里会展示任务状态、下载按钮和真实预览图片。</p>
+            </div>
+
+            <div th:if="${generateResult != null}">
+                <section class="status-banner"
+                         th:classappend="${generateResult.success} ? ' success' : ' failure'">
+                    <span class="status-chip"
+                          th:text="${generateResult.success} ? '生成成功' : '生成失败'"></span>
+                    <h3 th:text="${generateResult.success} ? '字帖已生成完成' : '本次生成未完成'"></h3>
+                    <p th:text="${#strings.isEmpty(generateResult.message) ? (generateResult.success ? '字帖已生成完成。' : '请检查输入内容后重试。') : generateResult.message}"></p>
+                </section>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <span class="label">任务状态</span>
+                        <span class="value" th:text="${generateResult.success} ? '成功' : '失败'"></span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="label">生成页数</span>
+                        <span class="value" th:text="${generateResult.pageCount}"></span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="label">跳过字符</span>
+                        <span class="value" th:text="${generateResult.skippedCharCount}"></span>
+                    </div>
+                </div>
+
+                <div class="result-meta">
+                    <section class="meta-card">
+                        <h3>任务信息</h3>
+                        <p>任务 ID：<span th:text="${generateResult.taskId ?: '未生成任务编号'}"></span></p>
+                        <p>输出格式：<span th:text="${generateRequest.outputFormat}"></span></p>
+                        <p>字帖样式：<span th:text="${generateRequest.style}"></span></p>
+                    </section>
+
+                    <section class="meta-card" th:if="${generateResult.success and !#strings.isEmpty(generateResult.downloadUrl)}">
+                        <h3>下载入口</h3>
+                        <p>生成结果已准备完成，可直接下载完整文件。</p>
+                        <div class="download-area">
+                            <a class="download-button" th:href="${generateResult.downloadUrl}">下载生成结果</a>
+                            <span class="download-rule"
+                                  th:text="${generateRequest.outputFormat.toString() == 'PNG'} ? 'PNG 多页时将打包为 ZIP 下载。' : 'PDF 会导出为多页文档。'"></span>
+                        </div>
+                    </section>
+                </div>
+
+                <section th:if="${generateResult.skippedCharCount > 0 or !#lists.isEmpty(generateResult.missingChars)}"
+                         class="notice-card warning">
+                    <h3>缺字提示</h3>
+                    <p>这些字符当前词库不支持，已自动跳过。跳过字符总数：<span th:text="${generateResult.skippedCharCount}"></span></p>
+                    <div class="chip-list" th:if="${!#lists.isEmpty(generateResult.missingChars)}">
+                        <span class="chip"
+                              th:each="missingChar : ${generateResult.missingChars}"
+                              th:text="${missingChar}"></span>
+                    </div>
+                </section>
+
+                <section th:if="${generateResult.success and !#lists.isEmpty(generateResult.previewUrls)}"
+                         class="preview-section">
+                    <h3>多页预览</h3>
+                    <p class="preview-help">预览图按页纵向排列，可滚动查看；点击“查看原图”可在新标签页打开对应页面。</p>
+                    <div class="preview-list">
+                        <article class="preview-card"
+                                 th:each="previewUrl, previewStat : ${generateResult.previewUrls}">
+                            <div class="preview-card-header">
+                                <span class="preview-page" th:text="|第 ${previewStat.count} 页|"></span>
+                                <a class="preview-open" th:href="${previewUrl}" target="_blank" rel="noopener noreferrer">查看原图</a>
+                            </div>
+                            <a class="preview-frame" th:href="${previewUrl}" target="_blank" rel="noopener noreferrer">
+                                <img th:src="${previewUrl}"
+                                     th:alt="|字帖预览第 ${previewStat.count} 页|"
+                                     loading="lazy">
+                            </a>
+                        </article>
+                    </div>
+                </section>
             </div>
         </section>
     </section>
 </main>
+
+<script th:inline="javascript">
+    (function () {
+        var hasResult = /*[[${generateResult != null}]]*/ false;
+        if (!hasResult) {
+            return;
+        }
+        window.addEventListener('load', function () {
+            var resultSection = document.getElementById('result-section');
+            if (resultSection) {
+                resultSection.scrollIntoView({behavior: 'smooth', block: 'start'});
+            }
+        });
+    })();
+</script>
 </body>
 </html>

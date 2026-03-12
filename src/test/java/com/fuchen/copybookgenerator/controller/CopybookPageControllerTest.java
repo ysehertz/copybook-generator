@@ -35,7 +35,11 @@ class CopybookPageControllerTest {
         mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
-                .andExpect(content().string(containsString("字帖生成器")));
+                .andExpect(content().string(containsString("字帖生成器")))
+                .andExpect(content().string(containsString("输入与配置")))
+                .andExpect(content().string(containsString("结果展示")))
+                .andExpect(content().string(containsString("STANDARD")))
+                .andExpect(content().string(containsString("COMPACT")));
     }
 
     @Test
@@ -47,6 +51,8 @@ class CopybookPageControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
                 .andExpect(model().attributeExists("generateResult"))
+                .andExpect(content().string(containsString("下载生成结果")))
+                .andExpect(content().string(containsString("<img")))
                 .andExpect(content().string(containsString("/generated/preview/")))
                 .andExpect(content().string(containsString("/generated/download/")));
     }

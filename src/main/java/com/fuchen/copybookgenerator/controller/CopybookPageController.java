@@ -7,6 +7,7 @@ import com.fuchen.copybookgenerator.model.OutputFormat;
 import com.fuchen.copybookgenerator.service.CopybookGenerationService;
 import com.fuchen.copybookgenerator.service.storage.TaskStorageService;
 import java.io.IOException;
+import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
@@ -91,6 +92,14 @@ public class CopybookPageController {
     private void populateCommonModel(Model model) {
         model.addAttribute("styles", CopybookStyle.values());
         model.addAttribute("outputFormats", OutputFormat.values());
+        model.addAttribute("styleOptions", List.of(
+                new StyleOption(CopybookStyle.STANDARD, "经典田字格", "适合常规练字展示，结构清晰，便于逐字临摹。"),
+                new StyleOption(CopybookStyle.COMPACT, "紧凑横线格", "更适合连续书写练习，同页可容纳更多内容。")
+        ));
+        model.addAttribute("formatOptions", List.of(
+                new FormatOption(OutputFormat.PNG, "图片下载", "适合逐页查看与分享；单页下载 PNG，多页自动打包为 ZIP。"),
+                new FormatOption(OutputFormat.PDF, "文档下载", "适合打印与归档；会导出为一个多页 PDF 文档。")
+        ));
     }
 
     private GenerateRequest defaultRequest() {
@@ -98,5 +107,11 @@ public class CopybookPageController {
         request.setStyle(CopybookStyle.STANDARD);
         request.setOutputFormat(OutputFormat.PNG);
         return request;
+    }
+
+    public record StyleOption(CopybookStyle value, String title, String description) {
+    }
+
+    public record FormatOption(OutputFormat value, String title, String description) {
     }
 }
