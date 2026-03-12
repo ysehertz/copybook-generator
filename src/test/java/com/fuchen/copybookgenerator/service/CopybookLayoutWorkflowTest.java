@@ -2,6 +2,7 @@ package com.fuchen.copybookgenerator.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertIterableEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -26,7 +27,9 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipInputStream;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -75,6 +78,21 @@ class CopybookLayoutWorkflowTest {
         assertNotEquals("demo-task", result.getTaskId());
         assertFalse(result.getPreviewUrls().get(0).startsWith("/mock/"));
         assertFalse(result.getDownloadUrl().startsWith("/mock/"));
+    }
+
+    @Test
+    void shouldTreatEnglishAndPunctuationAsMissingWithoutBreakingGeneration() throws IOException {
+        TestServices services = createServices(glyph("你", 350, 350));
+
+        GenerateResult result = services.generationService()
+                .generate(request("ABC?!", CopybookStyle.STANDARD, OutputFormat.PNG));
+
+        assertTrue(result.isSuccess());
+        assertEquals(1, result.getPageCount());
+        assertIterableEquals(List.of("A", "B", "C", "?", "!"), result.getMissingChars());
+        assertEquals(5, result.getSkippedCharCount());
+        assertEquals(1, result.getPreviewUrls().size());
+        assertNotNull(result.getDownloadUrl());
     }
 
     @Test
@@ -129,6 +147,15 @@ class CopybookLayoutWorkflowTest {
         Path zipPath = services.taskStorageService().resolveDownloadPath(result.getTaskId(), "copybook.zip");
         assertTrue(Files.isRegularFile(zipPath));
         assertTrue(Files.size(zipPath) > 0);
+
+        List<String> zipEntries = new ArrayList<>();
+        try (ZipInputStream zipInputStream = new ZipInputStream(Files.newInputStream(zipPath))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zipInputStream.getNextEntry()) != null) {
+                zipEntries.add(entry.getName());
+            }
+        }
+        assertIterableEquals(List.of("page-1.png", "page-2.png"), zipEntries);
     }
 
     @Test
@@ -163,6 +190,32 @@ class CopybookLayoutWorkflowTest {
                 .mapToInt(line -> line.getPlacedGlyphs().size())
                 .sum());
         assertEquals(6, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
+    }
+
+    @Test
+    void shouldKeepEmptyLineForConsecutiveManualBreaks() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("第", 350, 350),
+                glyph("一", 350, 350),
+                glyph("行", 350, 350),
+                glyph("再", 350, 350),
+                glyph("下", 350, 350),
+                glyph("一", 350, 350),
+                glyph("行", 350, 350)
+        );
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("第一行\n\n再下一行", CopybookStyle.STANDARD, OutputFormat.PNG);
+        DictionaryScanResult scanResult = dictionaryService.scan(request);
+        LayoutPlan layoutPlan = layoutService.plan(request, scanResult);
+
+        assertEquals(3, scanResult.getParsedText().getLines().size());
+        assertTrue(scanResult.getParsedText().getLines().get(1).getGlyphs().isEmpty());
+        assertEquals(3, layoutPlan.getPages().get(0).getLines().size());
+        assertTrue(layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().isEmpty());
+        assertTrue(layoutPlan.getPages().get(0).getLines().get(0).isManualBreakTerminated());
+        assertTrue(layoutPlan.getPages().get(0).getLines().get(1).isManualBreakTerminated());
     }
 
     @Test
@@ -208,6 +261,35 @@ class CopybookLayoutWorkflowTest {
         assertEquals(1, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
         assertEquals(2, layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().size());
         assertTrue(layoutPlan.getPages().get(0).getLines().get(1).getWidth() <= layoutPlan.getContentWidth());
+    }
+
+    @Test
+    void shouldPaginateCompactTextAcrossPages() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(compactGlyph("你", 300, 350));
+        FileSystemDictionaryService dictionaryService = new FileSystemDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request(("你\n").repeat(9), CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        assertEquals(2, layoutPlan.getPageCount());
+        assertEquals(8, layoutPlan.getPages().get(0).getLines().size());
+        assertEquals(2, layoutPlan.getPages().get(1).getLines().size());
+    }
+
+    @Test
+    void shouldGenerateStableResultWhenAllCharactersAreMissing() throws IOException {
+        TestServices services = createServices(glyph("你", 350, 350));
+
+        GenerateResult result = services.generationService()
+                .generate(request("ABC", CopybookStyle.STANDARD, OutputFormat.PDF));
+
+        assertTrue(result.isSuccess());
+        assertEquals(1, result.getPageCount());
+        assertIterableEquals(List.of("A", "B", "C"), result.getMissingChars());
+        assertEquals(3, result.getSkippedCharCount());
+        assertEquals(1, result.getPreviewUrls().size());
+        assertTrue(result.getDownloadUrl().endsWith("copybook.pdf"));
     }
 
     private TestServices createServices(TestGlyph... glyphs) throws IOException {

@@ -68,7 +68,7 @@ public class CopybookPageController {
             return ResponseEntity.ok()
                     .contentType(MediaType.IMAGE_PNG)
                     .body(resource);
-        } catch (IOException ex) {
+        } catch (IOException | IllegalArgumentException ex) {
             return ResponseEntity.notFound().build();
         }
     }
@@ -84,7 +84,7 @@ public class CopybookPageController {
                     .contentType(mediaType)
                     .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
                     .body(resource);
-        } catch (IOException ex) {
+        } catch (IOException | IllegalArgumentException ex) {
             return ResponseEntity.notFound().build();
         }
     }
