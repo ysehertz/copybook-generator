@@ -39,13 +39,13 @@ public class CopybookGenerationServiceImpl implements CopybookGenerationService 
 
         GenerateResult result = new GenerateResult();
         result.setSuccess(true);
-        result.setMessage("已完成占位生成流程，后续阶段将接入真实排版与导出逻辑。");
+        result.setMessage("已完成字库扫描与排版，渲染与导出仍为占位实现。");
         result.setTaskId("demo-task");
         result.setPageCount(layoutPlan.getPageCount());
         result.setPreviewUrls(renderResult.getPreviewUrls());
         result.setDownloadUrl(exportResult.getDownloadUrl());
         result.setMissingChars(dictionaryScanResult.getMissingChars());
-        result.setSkippedCharCount(dictionaryScanResult.getMissingChars().size());
+        result.setSkippedCharCount(dictionaryScanResult.getSkippedCharCount());
         return result;
     }
 }

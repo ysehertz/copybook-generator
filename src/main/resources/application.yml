@@ -12,3 +12,13 @@ copybook:
   resource-root: resource
   standard-dir: transparent_chars
   compact-dir: dynamic_width_chars_30
+  page-width: 2480
+  page-height: 3508
+  margin-top: 160
+  margin-right: 160
+  margin-bottom: 160
+  margin-left: 160
+  standard-cell-size: 350
+  compact-glyph-height: 350
+  compact-glyph-spacing: 20
+  compact-line-spacing: 40

@@ -1,17 +1,227 @@
 package com.fuchen.copybookgenerator.service.layout;
 
+import com.fuchen.copybookgenerator.config.CopybookProperties;
 import com.fuchen.copybookgenerator.model.DictionaryScanResult;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
+import com.fuchen.copybookgenerator.model.GlyphResource;
+import com.fuchen.copybookgenerator.model.LayoutLine;
+import com.fuchen.copybookgenerator.model.LayoutPage;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
+import com.fuchen.copybookgenerator.model.ParsedLine;
+import com.fuchen.copybookgenerator.model.ParsedText;
+import com.fuchen.copybookgenerator.model.PlacedGlyph;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PlaceholderLayoutService implements LayoutService {
 
+    private final CopybookProperties copybookProperties;
+
+    public PlaceholderLayoutService(CopybookProperties copybookProperties) {
+        this.copybookProperties = copybookProperties;
+    }
+
     @Override
     public LayoutPlan plan(GenerateRequest request, DictionaryScanResult dictionaryScanResult) {
         LayoutPlan layoutPlan = new LayoutPlan();
-        layoutPlan.setPageCount(1);
+        layoutPlan.setStyle(request.getStyle());
+        layoutPlan.setPageWidth(copybookProperties.getPageWidth());
+        layoutPlan.setPageHeight(copybookProperties.getPageHeight());
+        layoutPlan.setContentX(copybookProperties.getMarginLeft());
+        layoutPlan.setContentY(copybookProperties.getMarginTop());
+        layoutPlan.setContentWidth(copybookProperties.getContentWidth());
+        layoutPlan.setContentHeight(copybookProperties.getContentHeight());
+
+        List<LayoutPage> pages = switch (request.getStyle()) {
+            case STANDARD -> buildStandardPages(dictionaryScanResult.getParsedText(), layoutPlan);
+            case COMPACT -> buildCompactPages(dictionaryScanResult.getParsedText(), layoutPlan);
+        };
+
+        if (pages.isEmpty()) {
+            pages.add(createPage(1));
+        }
+
+        layoutPlan.setPages(pages);
+        layoutPlan.setPageCount(pages.size());
         return layoutPlan;
+    }
+
+    private List<LayoutPage> buildStandardPages(ParsedText parsedText, LayoutPlan layoutPlan) {
+        int cellSize = copybookProperties.getStandardCellSize();
+        int columnsPerLine = Math.max(1, layoutPlan.getContentWidth() / cellSize);
+        int rowsPerPage = Math.max(1, layoutPlan.getContentHeight() / cellSize);
+        LayoutState state = new LayoutState(layoutPlan, rowsPerPage, cellSize);
+
+        for (ParsedLine parsedLine : safeLines(parsedText)) {
+            List<List<GlyphResource>> segments = splitStandardSegments(parsedLine.getGlyphs(), columnsPerLine);
+            for (int segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++) {
+                boolean manualBreak = segmentIndex == segments.size() - 1 && parsedLine.isEndedByManualBreak();
+                LayoutLine layoutLine = state.nextLine(cellSize, manualBreak);
+                List<GlyphResource> segment = segments.get(segmentIndex);
+                for (int columnIndex = 0; columnIndex < segment.size(); columnIndex++) {
+                    GlyphResource glyph = segment.get(columnIndex);
+                    PlacedGlyph placedGlyph = toPlacedGlyph(
+                            glyph,
+                            layoutPlan.getContentX() + (columnIndex * cellSize),
+                            layoutLine.getY(),
+                            cellSize,
+                            cellSize
+                    );
+                    layoutLine.getPlacedGlyphs().add(placedGlyph);
+                }
+                layoutLine.setWidth(segment.size() * cellSize);
+            }
+        }
+
+        return state.pages();
+    }
+
+    private List<LayoutPage> buildCompactPages(ParsedText parsedText, LayoutPlan layoutPlan) {
+        int lineHeight = copybookProperties.getCompactGlyphHeight();
+        int linePitch = lineHeight + copybookProperties.getCompactLineSpacing();
+        int glyphSpacing = copybookProperties.getCompactGlyphSpacing();
+        int rowsPerPage = Math.max(1, layoutPlan.getContentHeight() / linePitch);
+        LayoutState state = new LayoutState(layoutPlan, rowsPerPage, linePitch);
+
+        for (ParsedLine parsedLine : safeLines(parsedText)) {
+            List<List<GlyphResource>> segments = splitCompactSegments(parsedLine.getGlyphs(), layoutPlan.getContentWidth(), glyphSpacing);
+            for (int segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++) {
+                boolean manualBreak = segmentIndex == segments.size() - 1 && parsedLine.isEndedByManualBreak();
+                LayoutLine layoutLine = state.nextLine(lineHeight, manualBreak);
+                List<GlyphResource> segment = segments.get(segmentIndex);
+                int xCursor = layoutPlan.getContentX();
+                for (int glyphIndex = 0; glyphIndex < segment.size(); glyphIndex++) {
+                    GlyphResource glyph = segment.get(glyphIndex);
+                    if (glyphIndex > 0) {
+                        xCursor += glyphSpacing;
+                    }
+                    PlacedGlyph placedGlyph = toPlacedGlyph(
+                            glyph,
+                            xCursor,
+                            layoutLine.getY(),
+                            glyph.getWidth(),
+                            lineHeight
+                    );
+                    layoutLine.getPlacedGlyphs().add(placedGlyph);
+                    xCursor += glyph.getWidth();
+                }
+                layoutLine.setWidth(Math.max(0, xCursor - layoutPlan.getContentX()));
+            }
+        }
+
+        return state.pages();
+    }
+
+    private List<List<GlyphResource>> splitStandardSegments(List<GlyphResource> glyphs, int columnsPerLine) {
+        List<List<GlyphResource>> segments = new ArrayList<>();
+        if (glyphs.isEmpty()) {
+            segments.add(new ArrayList<>());
+            return segments;
+        }
+
+        for (int start = 0; start < glyphs.size(); start += columnsPerLine) {
+            int end = Math.min(glyphs.size(), start + columnsPerLine);
+            segments.add(new ArrayList<>(glyphs.subList(start, end)));
+        }
+        return segments;
+    }
+
+    private List<List<GlyphResource>> splitCompactSegments(List<GlyphResource> glyphs, int availableWidth, int glyphSpacing) {
+        List<List<GlyphResource>> segments = new ArrayList<>();
+        if (glyphs.isEmpty()) {
+            segments.add(new ArrayList<>());
+            return segments;
+        }
+
+        List<GlyphResource> currentSegment = new ArrayList<>();
+        int currentWidth = 0;
+        for (GlyphResource glyph : glyphs) {
+            int candidateWidth = currentSegment.isEmpty()
+                    ? glyph.getWidth()
+                    : currentWidth + glyphSpacing + glyph.getWidth();
+            if (!currentSegment.isEmpty() && candidateWidth > availableWidth) {
+                segments.add(currentSegment);
+                currentSegment = new ArrayList<>();
+                currentWidth = 0;
+            }
+
+            currentSegment.add(glyph);
+            currentWidth = currentSegment.size() == 1
+                    ? glyph.getWidth()
+                    : currentWidth + glyphSpacing + glyph.getWidth();
+        }
+
+        segments.add(currentSegment);
+        return segments;
+    }
+
+    private List<ParsedLine> safeLines(ParsedText parsedText) {
+        List<ParsedLine> lines = parsedText == null ? null : parsedText.getLines();
+        if (lines == null || lines.isEmpty()) {
+            return List.of(new ParsedLine());
+        }
+        return lines;
+    }
+
+    private LayoutPage createPage(int pageNumber) {
+        LayoutPage page = new LayoutPage();
+        page.setPageNumber(pageNumber);
+        return page;
+    }
+
+    private PlacedGlyph toPlacedGlyph(GlyphResource glyph, int x, int y, int width, int height) {
+        PlacedGlyph placedGlyph = new PlacedGlyph();
+        placedGlyph.setCharacter(glyph.getCharacter());
+        placedGlyph.setImagePath(glyph.getImagePath());
+        placedGlyph.setX(x);
+        placedGlyph.setY(y);
+        placedGlyph.setWidth(width);
+        placedGlyph.setHeight(height);
+        placedGlyph.setStyle(glyph.getStyle());
+        placedGlyph.setSourceType(glyph.getSourceType());
+        return placedGlyph;
+    }
+
+    private final class LayoutState {
+
+        private final LayoutPlan layoutPlan;
+        private final List<LayoutPage> pages = new ArrayList<>();
+        private final int rowsPerPage;
+        private final int linePitch;
+        private int currentRow;
+        private int nextPageNumber = 1;
+        private int nextLineIndex;
+        private LayoutPage currentPage;
+
+        private LayoutState(LayoutPlan layoutPlan, int rowsPerPage, int linePitch) {
+            this.layoutPlan = layoutPlan;
+            this.rowsPerPage = rowsPerPage;
+            this.linePitch = linePitch;
+        }
+
+        private LayoutLine nextLine(int lineHeight, boolean manualBreak) {
+            if (currentPage == null || currentRow >= rowsPerPage) {
+                currentPage = createPage(nextPageNumber++);
+                pages.add(currentPage);
+                currentRow = 0;
+            }
+
+            LayoutLine layoutLine = new LayoutLine();
+            layoutLine.setLineIndex(nextLineIndex++);
+            layoutLine.setPageNumber(currentPage.getPageNumber());
+            layoutLine.setX(layoutPlan.getContentX());
+            layoutLine.setY(layoutPlan.getContentY() + (currentRow * linePitch));
+            layoutLine.setHeight(lineHeight);
+            layoutLine.setManualBreakTerminated(manualBreak);
+            currentPage.getLines().add(layoutLine);
+            currentRow++;
+            return layoutLine;
+        }
+
+        private List<LayoutPage> pages() {
+            return pages;
+        }
     }
 }

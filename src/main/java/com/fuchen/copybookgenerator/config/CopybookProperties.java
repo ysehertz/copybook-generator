@@ -10,6 +10,16 @@ public class CopybookProperties {
     private Path resourceRoot = Path.of("resource");
     private String standardDir = "transparent_chars";
     private String compactDir = "dynamic_width_chars_30";
+    private int pageWidth = 2480;
+    private int pageHeight = 3508;
+    private int marginTop = 160;
+    private int marginRight = 160;
+    private int marginBottom = 160;
+    private int marginLeft = 160;
+    private int standardCellSize = 350;
+    private int compactGlyphHeight = 350;
+    private int compactGlyphSpacing = 20;
+    private int compactLineSpacing = 40;
 
     public Path getResourceRoot() {
         return resourceRoot;
@@ -35,10 +45,98 @@ public class CopybookProperties {
         this.compactDir = compactDir;
     }
 
+    public int getPageWidth() {
+        return pageWidth;
+    }
+
+    public void setPageWidth(int pageWidth) {
+        this.pageWidth = pageWidth;
+    }
+
+    public int getPageHeight() {
+        return pageHeight;
+    }
+
+    public void setPageHeight(int pageHeight) {
+        this.pageHeight = pageHeight;
+    }
+
+    public int getMarginTop() {
+        return marginTop;
+    }
+
+    public void setMarginTop(int marginTop) {
+        this.marginTop = marginTop;
+    }
+
+    public int getMarginRight() {
+        return marginRight;
+    }
+
+    public void setMarginRight(int marginRight) {
+        this.marginRight = marginRight;
+    }
+
+    public int getMarginBottom() {
+        return marginBottom;
+    }
+
+    public void setMarginBottom(int marginBottom) {
+        this.marginBottom = marginBottom;
+    }
+
+    public int getMarginLeft() {
+        return marginLeft;
+    }
+
+    public void setMarginLeft(int marginLeft) {
+        this.marginLeft = marginLeft;
+    }
+
+    public int getStandardCellSize() {
+        return standardCellSize;
+    }
+
+    public void setStandardCellSize(int standardCellSize) {
+        this.standardCellSize = standardCellSize;
+    }
+
+    public int getCompactGlyphHeight() {
+        return compactGlyphHeight;
+    }
+
+    public void setCompactGlyphHeight(int compactGlyphHeight) {
+        this.compactGlyphHeight = compactGlyphHeight;
+    }
+
+    public int getCompactGlyphSpacing() {
+        return compactGlyphSpacing;
+    }
+
+    public void setCompactGlyphSpacing(int compactGlyphSpacing) {
+        this.compactGlyphSpacing = compactGlyphSpacing;
+    }
+
+    public int getCompactLineSpacing() {
+        return compactLineSpacing;
+    }
+
+    public void setCompactLineSpacing(int compactLineSpacing) {
+        this.compactLineSpacing = compactLineSpacing;
+    }
+
     public Path resolveStyleDirectory(CopybookStyle style) {
         return switch (style) {
             case STANDARD -> resourceRoot.resolve(standardDir);
             case COMPACT -> resourceRoot.resolve(compactDir);
         };
+    }
+
+    public int getContentWidth() {
+        return Math.max(1, pageWidth - marginLeft - marginRight);
+    }
+
+    public int getContentHeight() {
+        return Math.max(1, pageHeight - marginTop - marginBottom);
     }
 }
