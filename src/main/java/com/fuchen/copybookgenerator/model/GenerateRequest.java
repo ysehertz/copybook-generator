@@ -17,6 +17,8 @@ public class GenerateRequest {
     @NotNull(message = "请选择练习方式")
     private PracticeMode practiceMode = PracticeMode.TRACE;
 
+    private FontSizeLevel fontSizeLevel = FontSizeLevel.MEDIUM;
+
     public String getText() {
         return text;
     }
@@ -47,5 +49,13 @@ public class GenerateRequest {
 
     public void setPracticeMode(PracticeMode practiceMode) {
         this.practiceMode = practiceMode;
+    }
+
+    public FontSizeLevel getFontSizeLevel() {
+        return fontSizeLevel == null ? FontSizeLevel.MEDIUM : fontSizeLevel;
+    }
+
+    public void setFontSizeLevel(FontSizeLevel fontSizeLevel) {
+        this.fontSizeLevel = fontSizeLevel;
     }
 }

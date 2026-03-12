@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fuchen.copybookgenerator.config.CopybookProperties;
 import com.fuchen.copybookgenerator.model.CopybookStyle;
 import com.fuchen.copybookgenerator.model.DictionaryScanResult;
+import com.fuchen.copybookgenerator.model.FontSizeLevel;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.GlyphSourceType;
@@ -20,6 +21,7 @@ import com.fuchen.copybookgenerator.model.PracticeMode;
 import com.fuchen.copybookgenerator.service.dictionary.FileSystemDictionaryService;
 import com.fuchen.copybookgenerator.service.dictionary.Java2dFontFallbackGlyphSource;
 import com.fuchen.copybookgenerator.service.export.FileSystemExportService;
+import com.fuchen.copybookgenerator.service.layout.RequestFontSizeLayoutParamsResolver;
 import com.fuchen.copybookgenerator.service.layout.PlaceholderLayoutService;
 import com.fuchen.copybookgenerator.service.render.CopybookPageImageRenderer;
 import com.fuchen.copybookgenerator.service.render.FileSystemRenderService;
@@ -44,6 +46,8 @@ class CopybookLayoutWorkflowTest {
 
     @TempDir
     Path tempDir;
+
+    private final RequestFontSizeLayoutParamsResolver fontSizeResolver = new RequestFontSizeLayoutParamsResolver();
 
     @Test
     void shouldParseChineseTextAndPreserveManualLineBreaks() throws IOException {
@@ -187,7 +191,7 @@ class CopybookLayoutWorkflowTest {
         TestServices services = createServices(glyph("你", 200, 300));
 
         GenerateResult result = services.generationService()
-                .generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PNG));
+                .generate(request("你".repeat(400), CopybookStyle.STANDARD, OutputFormat.PNG));
 
         assertTrue(result.isSuccess());
         assertEquals(2, result.getPageCount());
@@ -235,11 +239,11 @@ class CopybookLayoutWorkflowTest {
         DictionaryScanResult scanResult = dictionaryService.scan(request);
         LayoutPlan layoutPlan = layoutService.plan(request, scanResult);
 
-        assertEquals(2, layoutPlan.getPageCount());
-        assertEquals(54, layoutPlan.getPages().get(0).getLines().stream()
+        assertEquals(1, layoutPlan.getPageCount());
+        assertEquals(60, layoutPlan.getPages().get(0).getLines().stream()
                 .mapToInt(line -> line.getPlacedGlyphs().size())
                 .sum());
-        assertEquals(6, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
+        assertEquals(12, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
     }
 
     @Test
@@ -288,16 +292,79 @@ class CopybookLayoutWorkflowTest {
         PlacedGlyph compactSecondGlyph = compactPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(1);
 
         assertNotEquals(standardFirstGlyph.getSlotWidth(), compactFirstGlyph.getSlotWidth());
-        assertEquals(120, compactFirstGlyph.getDrawWidth());
-        assertEquals(properties.getMarginLeft() + compactFirstGlyph.getSlotWidth() + properties.getCompactGlyphSpacing(),
+        assertEquals(60, compactFirstGlyph.getDrawWidth());
+        assertEquals(properties.getMarginLeft() + compactFirstGlyph.getSlotWidth()
+                        + fontSizeResolver.resolve(CopybookStyle.COMPACT, FontSizeLevel.MEDIUM).compactPreset().glyphSpacing(),
                 compactSecondGlyph.getSlotX());
+    }
+
+    @Test
+    void shouldAdjustStandardCellSizeColumnsAndPaginationAcrossFontSizes() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 180, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        String text = "你".repeat(400);
+        GenerateRequest smallRequest = request(text, CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.SMALL);
+        GenerateRequest mediumRequest = request(text, CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.MEDIUM);
+        GenerateRequest largeRequest = request(text, CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.LARGE);
+
+        LayoutPlan smallPlan = layoutService.plan(smallRequest, dictionaryService.scan(smallRequest));
+        LayoutPlan mediumPlan = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest));
+        LayoutPlan largePlan = layoutService.plan(largeRequest, dictionaryService.scan(largeRequest));
+
+        PlacedGlyph smallGlyph = smallPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph mediumGlyph = mediumPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph largeGlyph = largePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+
+        assertEquals(154, smallGlyph.getSlotWidth());
+        assertEquals(180, mediumGlyph.getSlotWidth());
+        assertEquals(206, largeGlyph.getSlotWidth());
+        assertTrue(columnsPerLine(smallPlan) >= columnsPerLine(mediumPlan));
+        assertTrue(columnsPerLine(mediumPlan) >= columnsPerLine(largePlan));
+        assertTrue(pageCapacity(smallPlan) >= pageCapacity(mediumPlan));
+        assertTrue(pageCapacity(mediumPlan) >= pageCapacity(largePlan));
+        assertTrue(smallPlan.getPageCount() <= mediumPlan.getPageCount());
+        assertTrue(mediumPlan.getPageCount() <= largePlan.getPageCount());
+        assertTrue(smallGlyph.getDrawWidth() < mediumGlyph.getDrawWidth());
+        assertTrue(mediumGlyph.getDrawWidth() < largeGlyph.getDrawWidth());
+        assertDrawWithinSlot(smallGlyph);
+        assertDrawWithinSlot(mediumGlyph);
+        assertDrawWithinSlot(largeGlyph);
+    }
+
+    @Test
+    void shouldApplySameStandardFontSizeMappingToFallbackGlyphs() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 180, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest smallRequest = request("A", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.SMALL);
+        GenerateRequest mediumRequest = request("A", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.MEDIUM);
+        GenerateRequest largeRequest = request("A", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.LARGE);
+
+        PlacedGlyph smallGlyph = layoutService.plan(smallRequest, dictionaryService.scan(smallRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph mediumGlyph = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph largeGlyph = layoutService.plan(largeRequest, dictionaryService.scan(largeRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+
+        assertEquals(GlyphSourceType.FALLBACK, smallGlyph.getSourceType());
+        assertEquals(GlyphSourceType.FALLBACK, mediumGlyph.getSourceType());
+        assertEquals(GlyphSourceType.FALLBACK, largeGlyph.getSourceType());
+        assertEquals(154, smallGlyph.getSlotWidth());
+        assertEquals(180, mediumGlyph.getSlotWidth());
+        assertEquals(206, largeGlyph.getSlotWidth());
+        assertTrue(smallGlyph.getDrawWidth() < mediumGlyph.getDrawWidth());
+        assertTrue(mediumGlyph.getDrawWidth() < largeGlyph.getDrawWidth());
+        assertDrawWithinSlot(smallGlyph);
+        assertDrawWithinSlot(mediumGlyph);
+        assertDrawWithinSlot(largeGlyph);
     }
 
     @Test
     void shouldWrapCompactLinesUsingActualWidth() throws IOException {
         CopybookProperties properties = createPropertiesWithGlyphs(
-                glyph("你", 1100, 300),
-                glyph("好", 1100, 300),
+                glyph("你", 2000, 300),
+                glyph("好", 2000, 300),
                 glyph("学", 200, 300)
         );
         FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
@@ -307,9 +374,58 @@ class CopybookLayoutWorkflowTest {
         LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
 
         assertEquals(2, layoutPlan.getPages().get(0).getLines().size());
-        assertEquals(1, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
-        assertEquals(2, layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().size());
+        assertEquals(2, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size());
+        assertEquals(1, layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().size());
         assertTrue(layoutPlan.getPages().get(0).getLines().get(1).getWidth() <= layoutPlan.getContentWidth());
+    }
+
+    @Test
+    void shouldKeepCompactEnglishWordTogetherWhenNextLineCanFit() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 4000, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("你 hello", CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        assertEquals(2, layoutPlan.getPages().get(0).getLines().size());
+        assertEquals("你", layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getCharacter());
+        assertEquals(
+                java.util.List.of("h", "e", "l", "l", "o"),
+                layoutPlan.getPages().get(0).getLines().get(1).getPlacedGlyphs().stream().map(PlacedGlyph::getCharacter).toList()
+        );
+    }
+
+    @Test
+    void shouldFallbackSplitOverlongCompactEnglishWordWithoutDeadLoop() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs();
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("supercalifragilisticexpialidocious", CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        assertTrue(layoutPlan.getPageCount() >= 1);
+        assertTrue(layoutPlan.getPages().get(0).getLines().size() >= 2);
+        int glyphCount = layoutPlan.getPages().stream()
+                .flatMap(page -> page.getLines().stream())
+                .mapToInt(line -> line.getPlacedGlyphs().size())
+                .sum();
+        assertEquals("supercalifragilisticexpialidocious".length(), glyphCount);
+    }
+
+    @Test
+    void shouldKeepCompactChineseOnlyBehaviorStableWithSingleCharTokens() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("你", 120, 300),
+                glyph("好", 260, 300)
+        );
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+
+        DictionaryScanResult scanResult = dictionaryService.scan(request("你好", CopybookStyle.COMPACT, OutputFormat.PNG));
+
+        assertEquals(java.util.List.of("你", "好"),
+                scanResult.getParsedText().getLines().get(0).getTokens().stream().map(token -> token.getText()).toList());
     }
 
     @Test
@@ -318,12 +434,106 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest request = request(("你\n").repeat(9), CopybookStyle.COMPACT, OutputFormat.PNG);
+        GenerateRequest request = request(("你\n").repeat(20), CopybookStyle.COMPACT, OutputFormat.PNG);
         LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
 
         assertEquals(2, layoutPlan.getPageCount());
-        assertEquals(8, layoutPlan.getPages().get(0).getLines().size());
-        assertEquals(2, layoutPlan.getPages().get(1).getLines().size());
+        assertEquals(15, layoutPlan.getPages().get(0).getLines().size());
+        assertEquals(6, layoutPlan.getPages().get(1).getLines().size());
+    }
+
+    @Test
+    void shouldAdjustCompactWidthAndPaginationAcrossFontSizes() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 300, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        String text = "你".repeat(100);
+        GenerateRequest smallRequest = request(text, CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.SMALL);
+        GenerateRequest mediumRequest = request(text, CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.MEDIUM);
+        GenerateRequest largeRequest = request(text, CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.LARGE);
+
+        LayoutPlan smallPlan = layoutService.plan(smallRequest, dictionaryService.scan(smallRequest));
+        LayoutPlan mediumPlan = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest));
+        LayoutPlan largePlan = layoutService.plan(largeRequest, dictionaryService.scan(largeRequest));
+
+        PlacedGlyph smallGlyph = smallPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph mediumGlyph = mediumPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph largeGlyph = largePlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+
+        assertEquals(165, smallGlyph.getSlotHeight());
+        assertEquals(190, mediumGlyph.getSlotHeight());
+        assertEquals(215, largeGlyph.getSlotHeight());
+        assertTrue(smallGlyph.getDrawHeight() < mediumGlyph.getDrawHeight());
+        assertTrue(mediumGlyph.getDrawHeight() < largeGlyph.getDrawHeight());
+        assertTrue(smallGlyph.getSlotWidth() < mediumGlyph.getSlotWidth());
+        assertTrue(mediumGlyph.getSlotWidth() < largeGlyph.getSlotWidth());
+        assertEquals(130, smallGlyph.getDrawHeight());
+        assertEquals(150, mediumGlyph.getDrawHeight());
+        assertEquals(170, largeGlyph.getDrawHeight());
+        assertTrue(smallPlan.getPageCount() <= mediumPlan.getPageCount());
+        assertTrue(mediumPlan.getPageCount() <= largePlan.getPageCount());
+        assertTrue(averageGlyphsPerLine(smallPlan) >= averageGlyphsPerLine(mediumPlan));
+        assertTrue(averageGlyphsPerLine(mediumPlan) >= averageGlyphsPerLine(largePlan));
+        assertDrawWithinSlot(smallGlyph);
+        assertDrawWithinSlot(mediumGlyph);
+        assertDrawWithinSlot(largeGlyph);
+    }
+
+    @Test
+    void shouldApplyCompactVerticalAlignmentOffsetWithoutChangingSizeOrPagination() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 300, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        String text = ("你\n").repeat(20);
+        GenerateRequest request = request(text, CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+        PlacedGlyph glyph = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+
+        int oldCenteredDrawY = glyph.getSlotY() + ((glyph.getSlotHeight() - glyph.getDrawHeight()) / 2);
+        int oldTopPadding = oldCenteredDrawY - glyph.getSlotY();
+        int oldBottomPadding = (glyph.getSlotY() + glyph.getSlotHeight()) - (oldCenteredDrawY + glyph.getDrawHeight());
+        int newTopPadding = glyph.getDrawY() - glyph.getSlotY();
+        int newBottomPadding = (glyph.getSlotY() + glyph.getSlotHeight()) - (glyph.getDrawY() + glyph.getDrawHeight());
+
+        assertEquals(190, glyph.getSlotHeight());
+        assertEquals(150, glyph.getDrawHeight());
+        assertEquals(2, layoutPlan.getPageCount());
+        assertEquals(15, layoutPlan.getPages().get(0).getLines().size());
+        assertEquals(6, layoutPlan.getPages().get(1).getLines().size());
+        assertTrue(glyph.getDrawY() > oldCenteredDrawY);
+        assertTrue(newTopPadding > oldTopPadding);
+        assertTrue(newBottomPadding < oldBottomPadding);
+        assertDrawWithinSlot(glyph);
+    }
+
+    @Test
+    void shouldApplyCompactVerticalAlignmentOffsetAcrossFontSizesWithoutCrossTalk() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 300, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest smallRequest = request("你", CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.SMALL);
+        GenerateRequest mediumRequest = request("你", CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.MEDIUM);
+        GenerateRequest largeRequest = request("你", CopybookStyle.COMPACT, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.LARGE);
+
+        PlacedGlyph smallGlyph = layoutService.plan(smallRequest, dictionaryService.scan(smallRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph mediumGlyph = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+        PlacedGlyph largeGlyph = layoutService.plan(largeRequest, dictionaryService.scan(largeRequest)).getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0);
+
+        int smallCenteredDrawY = smallGlyph.getSlotY() + ((smallGlyph.getSlotHeight() - smallGlyph.getDrawHeight()) / 2);
+        int mediumCenteredDrawY = mediumGlyph.getSlotY() + ((mediumGlyph.getSlotHeight() - mediumGlyph.getDrawHeight()) / 2);
+        int largeCenteredDrawY = largeGlyph.getSlotY() + ((largeGlyph.getSlotHeight() - largeGlyph.getDrawHeight()) / 2);
+
+        assertTrue(smallGlyph.getDrawY() > smallCenteredDrawY);
+        assertTrue(mediumGlyph.getDrawY() > mediumCenteredDrawY);
+        assertTrue(largeGlyph.getDrawY() > largeCenteredDrawY);
+        assertNotEquals(smallGlyph.getDrawY() - smallCenteredDrawY, mediumGlyph.getDrawY() - mediumCenteredDrawY);
+        assertNotEquals(mediumGlyph.getDrawY() - mediumCenteredDrawY, largeGlyph.getDrawY() - largeCenteredDrawY);
+        assertDrawWithinSlot(smallGlyph);
+        assertDrawWithinSlot(mediumGlyph);
+        assertDrawWithinSlot(largeGlyph);
     }
 
     @Test
@@ -362,10 +572,29 @@ class CopybookLayoutWorkflowTest {
         assertEquals(GlyphSourceType.FALLBACK, glyphs.get(2).getSourceType());
         assertEquals(GlyphSourceType.DICTIONARY, glyphs.get(3).getSourceType());
         assertEquals(GlyphSourceType.FALLBACK, glyphs.get(4).getSourceType());
+        assertEquals(190, glyphs.get(0).getSlotHeight());
         glyphs.forEach(this::assertDrawWithinSlot);
         glyphs.forEach(this::assertLegacyDrawCompatibility);
         assertTrue(glyphs.get(1).getSlotWidth() > 0);
         assertTrue(glyphs.get(2).getSlotWidth() < glyphs.get(1).getSlotWidth());
+    }
+
+    @Test
+    void shouldApplySameCompactVerticalOffsetToFallbackGlyphsWithoutOverflow() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 180, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("A1", CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+        List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
+
+        assertTrue(glyphs.stream().allMatch(glyph -> glyph.getSourceType() == GlyphSourceType.FALLBACK));
+        glyphs.forEach(this::assertDrawWithinSlot);
+        glyphs.forEach(glyph -> {
+            int centeredDrawY = glyph.getSlotY() + ((glyph.getSlotHeight() - glyph.getDrawHeight()) / 2);
+            assertTrue(glyph.getDrawY() > centeredDrawY);
+        });
     }
 
     @Test
@@ -398,7 +627,7 @@ class CopybookLayoutWorkflowTest {
         assertTrue(scanResult.getRenderableGlyphs().stream().allMatch(glyph -> glyph.getSourceType() == GlyphSourceType.DICTIONARY));
         assertTrue(layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().stream()
                 .allMatch(glyph -> glyph.getSourceType() == GlyphSourceType.DICTIONARY));
-        assertEquals(properties.getStandardCellSize(), layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth());
+        assertEquals(180, layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth());
     }
 
     @Test
@@ -415,9 +644,9 @@ class CopybookLayoutWorkflowTest {
 
         List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
         assertEquals(2, glyphs.size());
-        assertEquals(properties.getStandardCellSize(), glyphs.get(0).getSlotWidth());
-        assertEquals(properties.getStandardCellSize(), glyphs.get(0).getSlotHeight());
-        assertEquals(properties.getMarginLeft() + properties.getStandardCellSize(), glyphs.get(1).getSlotX());
+        assertEquals(180, glyphs.get(0).getSlotWidth());
+        assertEquals(180, glyphs.get(0).getSlotHeight());
+        assertEquals(properties.getMarginLeft() + 180, glyphs.get(1).getSlotX());
         glyphs.forEach(this::assertDrawWithinSlot);
         glyphs.forEach(this::assertLegacyDrawCompatibility);
     }
@@ -436,12 +665,38 @@ class CopybookLayoutWorkflowTest {
 
         List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
         assertEquals(2, glyphs.size());
-        assertEquals(properties.getCompactTargetGlyphHeight(), glyphs.get(0).getDrawHeight());
+        assertEquals(190, glyphs.get(0).getSlotHeight());
+        assertEquals(150, glyphs.get(0).getDrawHeight());
         assertTrue(glyphs.get(0).getSlotWidth() > glyphs.get(0).getDrawWidth());
-        assertEquals(properties.getMarginLeft() + glyphs.get(0).getSlotWidth() + properties.getCompactGlyphSpacing(),
+        assertEquals(properties.getMarginLeft() + glyphs.get(0).getSlotWidth() + 10,
                 glyphs.get(1).getSlotX());
         glyphs.forEach(this::assertDrawWithinSlot);
         glyphs.forEach(this::assertLegacyDrawCompatibility);
+    }
+
+    @Test
+    void shouldKeepRequestLevelLayoutPresetsIsolatedAcrossSequentialCalls() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(glyph("你", 180, 300));
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest smallRequest = request("你", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.SMALL);
+        GenerateRequest mediumRequest = request("你", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.MEDIUM);
+        GenerateRequest largeRequest = request("你", CopybookStyle.STANDARD, OutputFormat.PNG, PracticeMode.TRACE, FontSizeLevel.LARGE);
+
+        int smallSlotWidth = layoutService.plan(smallRequest, dictionaryService.scan(smallRequest))
+                .getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth();
+        int mediumSlotWidth = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest))
+                .getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth();
+        int largeSlotWidth = layoutService.plan(largeRequest, dictionaryService.scan(largeRequest))
+                .getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth();
+        int mediumSlotWidthAgain = layoutService.plan(mediumRequest, dictionaryService.scan(mediumRequest))
+                .getPages().get(0).getLines().get(0).getPlacedGlyphs().get(0).getSlotWidth();
+
+        assertEquals(154, smallSlotWidth);
+        assertEquals(180, mediumSlotWidth);
+        assertEquals(206, largeSlotWidth);
+        assertEquals(180, mediumSlotWidthAgain);
     }
 
     private TestServices createServices(TestGlyph... glyphs) throws IOException {
@@ -505,11 +760,20 @@ class CopybookLayoutWorkflowTest {
     }
 
     private GenerateRequest request(String text, CopybookStyle style, OutputFormat outputFormat, PracticeMode practiceMode) {
+        return request(text, style, outputFormat, practiceMode, FontSizeLevel.MEDIUM);
+    }
+
+    private GenerateRequest request(String text,
+                                    CopybookStyle style,
+                                    OutputFormat outputFormat,
+                                    PracticeMode practiceMode,
+                                    FontSizeLevel fontSizeLevel) {
         GenerateRequest request = new GenerateRequest();
         request.setText(text);
         request.setStyle(style);
         request.setOutputFormat(outputFormat);
         request.setPracticeMode(practiceMode);
+        request.setFontSizeLevel(fontSizeLevel);
         return request;
     }
 
@@ -566,6 +830,27 @@ class CopybookLayoutWorkflowTest {
             }
         }
         return sampleCount == 0L ? 0.0d : (double) totalDarkness / sampleCount;
+    }
+
+    private double averageGlyphsPerLine(LayoutPlan layoutPlan) {
+        int lineCount = layoutPlan.getPages().stream()
+                .mapToInt(page -> page.getLines().size())
+                .sum();
+        int glyphCount = layoutPlan.getPages().stream()
+                .flatMap(page -> page.getLines().stream())
+                .mapToInt(line -> line.getPlacedGlyphs().size())
+                .sum();
+        return lineCount == 0 ? 0.0d : glyphCount / (double) lineCount;
+    }
+
+    private int columnsPerLine(LayoutPlan layoutPlan) {
+        return layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs().size();
+    }
+
+    private int pageCapacity(LayoutPlan layoutPlan) {
+        return layoutPlan.getPages().get(0).getLines().stream()
+                .mapToInt(line -> line.getPlacedGlyphs().size())
+                .sum();
     }
 
     private record TestGlyph(String character, int width, int height, boolean compact) {

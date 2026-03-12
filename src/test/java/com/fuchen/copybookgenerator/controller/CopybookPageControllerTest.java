@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import com.fuchen.copybookgenerator.model.CopybookStyle;
+import com.fuchen.copybookgenerator.model.FontSizeLevel;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.OutputFormat;
@@ -23,6 +24,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import java.util.regex.Pattern;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -44,6 +46,8 @@ class CopybookPageControllerTest {
                 .andExpect(content().string(containsString("结果展示")))
                 .andExpect(content().string(containsString("STANDARD")))
                 .andExpect(content().string(containsString("COMPACT")))
+                .andExpect(content().string(containsString("字号")))
+                .andExpect(content().string(containsString("MEDIUM")))
                 .andExpect(content().string(containsString("临摹")))
                 .andExpect(content().string(containsString("描红")));
     }
@@ -53,6 +57,7 @@ class CopybookPageControllerTest {
                 mockMvc.perform(post("/generate")
                         .param("text", "你好")
                         .param("style", "STANDARD")
+                        .param("fontSizeLevel", "LARGE")
                         .param("practiceMode", "COPY")
                         .param("outputFormat", "PNG"))
                 .andExpect(status().isOk())
@@ -63,7 +68,9 @@ class CopybookPageControllerTest {
                 .andExpect(content().string(containsString("/generated/preview/")))
                 .andExpect(content().string(containsString("/generated/download/")))
                 .andExpect(content().string(containsString("练习方式")))
-                .andExpect(content().string(containsString("COPY")));
+                .andExpect(content().string(containsString("COPY")))
+                .andExpect(content().string(containsString("字号")))
+                .andExpect(content().string(containsString("LARGE")));
     }
 
     @Test
@@ -93,7 +100,7 @@ class CopybookPageControllerTest {
 
     @Test
     void shouldServeZipDownloadForMultiPagePng() throws Exception {
-        GenerateResult result = copybookGenerationService.generate(request("你".repeat(60), CopybookStyle.STANDARD, OutputFormat.PNG));
+        GenerateResult result = copybookGenerationService.generate(request("你".repeat(400), CopybookStyle.STANDARD, OutputFormat.PNG));
 
         MvcResult mvcResult = mockMvc.perform(get(result.getDownloadUrl()))
                 .andExpect(status().isOk())
@@ -109,26 +116,34 @@ class CopybookPageControllerTest {
 
     @Test
     void shouldShowValidationErrorWhenTextMissing() throws Exception {
-        mockMvc.perform(post("/generate")
+        MvcResult mvcResult = mockMvc.perform(post("/generate")
                         .param("text", "")
                         .param("style", "STANDARD")
+                        .param("fontSizeLevel", "LARGE")
                         .param("outputFormat", "PNG"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
-                .andExpect(content().string(containsString("请输入要生成的文本")));
+                .andExpect(content().string(containsString("请输入要生成的文本")))
+                .andReturn();
+
+        assertCheckedFontSize(mvcResult, "LARGE");
     }
 
     @Test
     void shouldShowValidationErrorWhenTextContainsOnlyWhitespace() throws Exception {
-        mockMvc.perform(post("/generate")
+        MvcResult mvcResult = mockMvc.perform(post("/generate")
                         .param("text", " \n\t ")
                         .param("style", "STANDARD")
+                        .param("fontSizeLevel", "SMALL")
                         .param("outputFormat", "PNG"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
                 .andExpect(content().string(containsString("请输入要生成的文本")))
                 .andExpect(content().string(containsString("结果展示")))
-                .andExpect(content().string(not(containsString("生成成功"))));
+                .andExpect(content().string(not(containsString("生成成功"))))
+                .andReturn();
+
+        assertCheckedFontSize(mvcResult, "SMALL");
     }
 
     @Test
@@ -172,6 +187,17 @@ class CopybookPageControllerTest {
         request.setStyle(style);
         request.setOutputFormat(outputFormat);
         request.setPracticeMode(PracticeMode.TRACE);
+        request.setFontSizeLevel(FontSizeLevel.MEDIUM);
         return request;
+    }
+
+    private void assertCheckedFontSize(MvcResult mvcResult, String expectedValue) throws Exception {
+        String html = mvcResult.getResponse().getContentAsString();
+        Pattern pattern = Pattern.compile("<input[^>]*value=\"" + expectedValue + "\"[^>]*>");
+        java.util.regex.Matcher matcher = pattern.matcher(html);
+        org.junit.jupiter.api.Assertions.assertTrue(matcher.find(), () -> "expected font size input " + expectedValue);
+        String inputTag = matcher.group();
+        org.junit.jupiter.api.Assertions.assertTrue(inputTag.contains("name=\"fontSizeLevel\""), () -> "expected fontSizeLevel input " + expectedValue);
+        org.junit.jupiter.api.Assertions.assertTrue(inputTag.contains("checked=\"checked\""), () -> "expected checked font size " + expectedValue);
     }
 }

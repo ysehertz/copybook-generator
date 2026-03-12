@@ -11,6 +11,7 @@ import com.fuchen.copybookgenerator.model.DictionaryScanResult;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GlyphResource;
 import com.fuchen.copybookgenerator.model.GlyphSourceType;
+import com.fuchen.copybookgenerator.model.ParsedToken;
 import com.fuchen.copybookgenerator.model.OutputFormat;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -130,6 +131,62 @@ class FileSystemDictionaryServiceTest {
     }
 
     @Test
+    void shouldGroupCompactEnglishWordTokensByPlanRules() throws IOException {
+        CopybookProperties properties = createProperties(true);
+        FileSystemDictionaryService service = createDictionaryService(properties);
+
+        DictionaryScanResult result = service.scan(request("hello abc123 co-op don't I’m", CopybookStyle.COMPACT));
+        java.util.List<ParsedToken> tokens = result.getParsedText().getLines().get(0).getTokens();
+
+        assertEquals(java.util.List.of("hello", "abc123", "co-op", "don't", "I’m"),
+                tokens.stream().map(ParsedToken::getText).toList());
+    }
+
+    @Test
+    void shouldSplitCompactEnglishWordBoundariesByPlanRules() throws IOException {
+        CopybookProperties properties = createProperties(true);
+        writeGlyph(properties.getResourceRoot().resolve(properties.getLayoutEngineDir()).resolve("中.png"), 188, 300);
+        writeGlyph(properties.getResourceRoot().resolve(properties.getLayoutEngineDir()).resolve("文.png"), 188, 300);
+        writeGlyph(properties.getResourceRoot().resolve(properties.getLayoutEngineDir()).resolve("世.png"), 188, 300);
+        writeGlyph(properties.getResourceRoot().resolve(properties.getLayoutEngineDir()).resolve("界.png"), 188, 300);
+        FileSystemDictionaryService service = createDictionaryService(properties);
+
+        DictionaryScanResult result = service.scan(request("word- -word rock--n-roll hello,world foo/bar 中文hello世界", CopybookStyle.COMPACT));
+        java.util.List<String> tokenTexts = result.getParsedText().getLines().get(0).getTokens().stream()
+                .map(ParsedToken::getText)
+                .toList();
+
+        assertEquals(
+                java.util.List.of("word", "-", "-", "word", "rock", "-", "-", "n-roll", "hello", ",", "world", "foo", "/", "bar", "中", "文", "hello", "世", "界"),
+                tokenTexts
+        );
+    }
+
+    @Test
+    void shouldKeepCompactFallbackGlyphsInsideLatinWordTokenPerCharacter() throws IOException {
+        CopybookProperties properties = createProperties(true);
+        FileSystemDictionaryService service = createDictionaryService(properties);
+
+        DictionaryScanResult result = service.scan(request("hello123", CopybookStyle.COMPACT));
+        ParsedToken token = result.getParsedText().getLines().get(0).getTokens().get(0);
+
+        assertEquals("hello123", token.getText());
+        assertEquals(8, token.getGlyphs().size());
+        assertTrue(token.getGlyphs().stream().allMatch(glyph -> glyph.getSourceType() == GlyphSourceType.FALLBACK));
+    }
+
+    @Test
+    void shouldNotChangeStandardIntoWordTokens() throws IOException {
+        CopybookProperties properties = createProperties(true);
+        FileSystemDictionaryService service = createDictionaryService(properties);
+
+        DictionaryScanResult result = service.scan(request("hello", CopybookStyle.STANDARD));
+
+        assertTrue(result.getParsedText().getLines().get(0).getTokens().isEmpty());
+        assertEquals(5, result.getParsedText().getLines().get(0).getGlyphs().size());
+    }
+
+    @Test
     void shouldReuseSingleFallbackPngAcrossStylesAndPracticeModes() throws IOException {
         CopybookProperties properties = createProperties(true);
         FileSystemDictionaryService service = createDictionaryService(properties);
@@ -192,9 +249,13 @@ class FileSystemDictionaryServiceTest {
     }
 
     private GenerateRequest request(String text) {
+        return request(text, CopybookStyle.STANDARD);
+    }
+
+    private GenerateRequest request(String text, CopybookStyle style) {
         GenerateRequest request = new GenerateRequest();
         request.setText(text);
-        request.setStyle(CopybookStyle.STANDARD);
+        request.setStyle(style);
         request.setOutputFormat(OutputFormat.PNG);
         return request;
     }

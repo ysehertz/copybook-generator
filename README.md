@@ -2,11 +2,13 @@
 
 基于 `Spring Boot` 的本地单机字帖生成系统。
 
-当前仓库已完成 `V1.5` 基线，重点能力包括：
+当前仓库已完成 `V1.6` 基线，重点能力包括：
 - 文本框输入生成字帖
 - `STANDARD` 经典田字格样式
 - `COMPACT` 紧凑横线样式
+- 字号档位 `SMALL / MEDIUM / LARGE`
 - 统一主字库 `layout_engine_chars`
+- `COMPACT` 英文单词级分组排版
 - `TRACE` 临摹模式
 - `COPY` 描红模式
 - `PNG` 导出
@@ -97,6 +99,7 @@ resource/
 - 按真实字宽紧凑排版
 - 仅绘制行间横线
 - 适合连续练写和较长文本
+- 英文按单词级 token 换行，避免逐字母断行
 
 ### 练习方式
 
@@ -109,6 +112,25 @@ resource/
 
 - 浅色字形
 - 适合直接在打印出的底字上描写
+
+### 字号档位
+
+- 对外提供 `SMALL / MEDIUM / LARGE`
+- 默认档位仍为 `MEDIUM`
+- `V1.6` 第三轮开始，字号实现为“请求级骨架联动 preset”，会同时影响版式骨架和字形绘制尺寸
+- `STANDARD` 通过请求级 `cellSize + paddingRatio` 联动格子大小、分页和格内 draw 占比
+- `COMPACT` 通过请求级 `glyphHeight + targetGlyphHeight + lineSpacing + glyphSpacing` 联动行框高度、字距、行距、换行和分页
+- `COMPACT` 通过请求级 `verticalAlignOffsetRatio` 对字形做小幅下移，缓解“上紧下松”的视觉问题
+- 当前请求级 preset 为：
+- `STANDARD`
+- `SMALL -> cellSize 180, paddingRatio 0.14`
+- `MEDIUM -> cellSize 210, paddingRatio 0.13`
+- `LARGE -> cellSize 240, paddingRatio 0.12`
+- `COMPACT`
+- `SMALL -> glyphHeight 190, targetGlyphHeight 150, lineSpacing 18, glyphSpacing 10, verticalAlignOffsetRatio 0.03`
+- `MEDIUM -> glyphHeight 220, targetGlyphHeight 175, lineSpacing 24, glyphSpacing 12, verticalAlignOffsetRatio 0.035`
+- `LARGE -> glyphHeight 250, targetGlyphHeight 200, lineSpacing 30, glyphSpacing 14, verticalAlignOffsetRatio 0.04`
+- 不开放自由数值输入，也不在运行时改写全局配置
 
 ### 布局与渲染
 
@@ -143,6 +165,11 @@ mvn test
 
 - `docs/v1-acceptance-checklist.md`
 - `docs/v1_5_acceptance_checklist.md`
+- `docs/v1_6_acceptance_checklist.md`
+
+过程方案文档：
+
+- `docs/plans/v1_6/`
 
 ## 当前限制
 
@@ -154,6 +181,8 @@ mvn test
 - 暂无生成文件清理策略
 - 移动端仅基础可用
 - 当前描红强度使用固定模式值，未开放更细粒度参数
+- 英文标点仍作为独立 token，极端换行下可能悬挂到下一行
+- 当前不支持 URL、邮箱、缩写词等复杂英文语义
 
 ## 版本状态
 
@@ -173,3 +202,14 @@ mvn test
 - 描红浅色化通过渲染层完成
 
 当前版本可以作为后续继续演进 `fallback`、更细粒度描红参数、运行治理的稳定基线。
+
+### V1.6
+
+`V1.6` 已完成产品体验校准与英文排版增强：
+- 新增 `SMALL / MEDIUM / LARGE` 三档字号
+- 字号升级为请求级骨架联动 preset
+- `COMPACT` 支持英文单词级 token 换行
+- `COMPACT` 完成字形垂直对齐校准
+- fallback、预览、PNG、PDF、ZIP 链路继续稳定
+
+当前版本可以作为后续继续演进文件治理、描红精细化参数和更复杂英文排版规则的稳定基线。

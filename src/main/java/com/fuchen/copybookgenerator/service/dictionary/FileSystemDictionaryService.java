@@ -7,6 +7,7 @@ import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GlyphResource;
 import com.fuchen.copybookgenerator.model.GlyphSourceType;
 import com.fuchen.copybookgenerator.model.ParsedLine;
+import com.fuchen.copybookgenerator.model.ParsedToken;
 import com.fuchen.copybookgenerator.model.ParsedText;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -25,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.stream.Stream;
 import javax.imageio.ImageIO;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -32,11 +34,20 @@ public class FileSystemDictionaryService implements DictionaryService {
 
     private final CopybookProperties copybookProperties;
     private final FallbackGlyphSource fallbackGlyphSource;
+    private final CompactEnglishWordTokenizer compactEnglishWordTokenizer;
     private final ConcurrentMap<CopybookStyle, DictionaryIndex> indexCache = new ConcurrentHashMap<>();
 
     public FileSystemDictionaryService(CopybookProperties copybookProperties, FallbackGlyphSource fallbackGlyphSource) {
+        this(copybookProperties, fallbackGlyphSource, new CompactEnglishWordTokenizer());
+    }
+
+    @Autowired
+    public FileSystemDictionaryService(CopybookProperties copybookProperties,
+                                       FallbackGlyphSource fallbackGlyphSource,
+                                       CompactEnglishWordTokenizer compactEnglishWordTokenizer) {
         this.copybookProperties = copybookProperties;
         this.fallbackGlyphSource = fallbackGlyphSource;
+        this.compactEnglishWordTokenizer = compactEnglishWordTokenizer;
     }
 
     @Override
@@ -55,34 +66,54 @@ public class FileSystemDictionaryService implements DictionaryService {
         int skippedCharCount = 0;
         String normalizedText = normalizeLineBreaks(Objects.requireNonNullElse(request.getText(), ""));
 
-        for (int offset = 0; offset < normalizedText.length();) {
-            int codePoint = normalizedText.codePointAt(offset);
-            offset += Character.charCount(codePoint);
-
-            if (codePoint == '\n') {
-                currentLine.setEndedByManualBreak(true);
-                ParsedLine nextLine = new ParsedLine();
-                nextLine.setLineNumber(++lineNumber);
-                lines.add(nextLine);
-                currentLine = nextLine;
-                continue;
+        if (request.getStyle() == CopybookStyle.COMPACT) {
+            ScanState scanState = new ScanState(renderableChars, renderableGlyphs, missingChars);
+            List<String> compactLines = splitLinesPreserveTrailingEmpty(normalizedText);
+            for (int index = 0; index < compactLines.size(); index++) {
+                String lineText = compactLines.get(index);
+                List<ParsedToken> parsedTokens = compactEnglishWordTokenizer.tokenize(lineText);
+                for (ParsedToken parsedToken : parsedTokens) {
+                    populateToken(dictionaryIndex, request.getStyle(), parsedToken, currentLine, scanState);
+                }
+                if (index < compactLines.size() - 1) {
+                    currentLine.setEndedByManualBreak(true);
+                    ParsedLine nextLine = new ParsedLine();
+                    nextLine.setLineNumber(++lineNumber);
+                    lines.add(nextLine);
+                    currentLine = nextLine;
+                }
             }
+            skippedCharCount = scanState.skippedCharCount;
+        } else {
+            for (int offset = 0; offset < normalizedText.length();) {
+                int codePoint = normalizedText.codePointAt(offset);
+                offset += Character.charCount(codePoint);
 
-            if (shouldIgnore(codePoint)) {
-                continue;
-            }
+                if (codePoint == '\n') {
+                    currentLine.setEndedByManualBreak(true);
+                    ParsedLine nextLine = new ParsedLine();
+                    nextLine.setLineNumber(++lineNumber);
+                    lines.add(nextLine);
+                    currentLine = nextLine;
+                    continue;
+                }
 
-            String character = String.valueOf(Character.toChars(codePoint));
-            Optional<GlyphResource> glyphResource = dictionaryIndex.findGlyph(character)
-                    .or(() -> fallbackGlyphSource.findGlyph(character, request.getStyle()));
-            if (glyphResource.isPresent()) {
-                GlyphResource glyph = glyphResource.get();
-                renderableChars.add(character);
-                renderableGlyphs.add(glyph);
-                currentLine.getGlyphs().add(glyph);
-            } else {
-                missingChars.add(character);
-                skippedCharCount++;
+                if (shouldIgnore(codePoint)) {
+                    continue;
+                }
+
+                String character = String.valueOf(Character.toChars(codePoint));
+                Optional<GlyphResource> glyphResource = dictionaryIndex.findGlyph(character)
+                        .or(() -> fallbackGlyphSource.findGlyph(character, request.getStyle()));
+                if (glyphResource.isPresent()) {
+                    GlyphResource glyph = glyphResource.get();
+                    renderableChars.add(character);
+                    renderableGlyphs.add(glyph);
+                    currentLine.getGlyphs().add(glyph);
+                } else {
+                    missingChars.add(character);
+                    skippedCharCount++;
+                }
             }
         }
 
@@ -136,6 +167,52 @@ public class FileSystemDictionaryService implements DictionaryService {
                 || Character.getType(codePoint) == Character.FORMAT;
     }
 
+    private List<String> splitLinesPreserveTrailingEmpty(String text) {
+        List<String> lines = new ArrayList<>();
+        int start = 0;
+        for (int index = 0; index < text.length(); index++) {
+            if (text.charAt(index) == '\n') {
+                lines.add(text.substring(start, index));
+                start = index + 1;
+            }
+        }
+        lines.add(text.substring(start));
+        return lines;
+    }
+
+    private void populateToken(DictionaryIndex dictionaryIndex,
+                               CopybookStyle style,
+                               ParsedToken parsedToken,
+                               ParsedLine currentLine,
+                               ScanState scanState) {
+        ParsedToken renderableToken = new ParsedToken();
+        renderableToken.setType(parsedToken.getType());
+        renderableToken.setText(parsedToken.getText());
+        for (int offset = 0; offset < parsedToken.getText().length();) {
+            int codePoint = parsedToken.getText().codePointAt(offset);
+            offset += Character.charCount(codePoint);
+            if (shouldIgnore(codePoint)) {
+                continue;
+            }
+            String character = String.valueOf(Character.toChars(codePoint));
+            Optional<GlyphResource> glyphResource = dictionaryIndex.findGlyph(character)
+                    .or(() -> fallbackGlyphSource.findGlyph(character, style));
+            if (glyphResource.isPresent()) {
+                GlyphResource glyph = glyphResource.get();
+                scanState.renderableChars.add(character);
+                scanState.renderableGlyphs.add(glyph);
+                currentLine.getGlyphs().add(glyph);
+                renderableToken.getGlyphs().add(glyph);
+            } else {
+                scanState.missingChars.add(character);
+                scanState.skippedCharCount++;
+            }
+        }
+        if (!renderableToken.getGlyphs().isEmpty()) {
+            currentLine.getTokens().add(renderableToken);
+        }
+    }
+
     private String extractCharacter(Path path) {
         String fileName = path.getFileName().toString();
         return fileName.substring(0, fileName.length() - 4);
@@ -186,5 +263,18 @@ public class FileSystemDictionaryService implements DictionaryService {
     }
 
     private record GlyphDimensions(int width, int height) {
+    }
+
+    private static final class ScanState {
+        private final List<String> renderableChars;
+        private final List<GlyphResource> renderableGlyphs;
+        private final Set<String> missingChars;
+        private int skippedCharCount;
+
+        private ScanState(List<String> renderableChars, List<GlyphResource> renderableGlyphs, Set<String> missingChars) {
+            this.renderableChars = renderableChars;
+            this.renderableGlyphs = renderableGlyphs;
+            this.missingChars = missingChars;
+        }
     }
 }

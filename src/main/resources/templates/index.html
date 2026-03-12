@@ -670,6 +670,29 @@
 
                 <section>
                     <div class="field-label">
+                        <span>字号</span>
+                        <span class="field-hint">字号影响字形绘制尺寸，不改变纸张大小和导出格式</span>
+                    </div>
+                    <div class="choice-grid">
+                        <label th:each="fontSizeLevelOption : ${fontSizeLevelOptions}" class="choice-label">
+                            <input class="choice-input"
+                                   type="radio"
+                                   th:field="*{fontSizeLevel}"
+                                   th:value="${fontSizeLevelOption.value}">
+                            <span class="choice-card">
+                                <span class="choice-kicker" th:text="${fontSizeLevelOption.value}"></span>
+                                <span class="choice-title" th:text="${fontSizeLevelOption.title}"></span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="inline-tips">
+                        <div>STANDARD 下字号变化只体现为格内字更满或更收。</div>
+                        <div>COMPACT 下字号变化会影响单行容纳数量与分页。</div>
+                    </div>
+                </section>
+
+                <section>
+                    <div class="field-label">
                         <span>练习方式</span>
                         <span class="field-hint">临摹保持深色，描红会将底字变浅</span>
                     </div>
@@ -765,6 +788,7 @@
                         <p>任务 ID：<span th:text="${generateResult.taskId ?: '未生成任务编号'}"></span></p>
                         <p>输出格式：<span th:text="${generateRequest.outputFormat}"></span></p>
                         <p>字帖样式：<span th:text="${generateRequest.style}"></span></p>
+                        <p>字号：<span th:text="${generateRequest.fontSizeLevel}"></span></p>
                         <p>练习方式：<span th:text="${generateRequest.practiceMode}"></span></p>
                     </section>
 

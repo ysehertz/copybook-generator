@@ -1,6 +1,7 @@
 package com.fuchen.copybookgenerator.controller;
 
 import com.fuchen.copybookgenerator.model.CopybookStyle;
+import com.fuchen.copybookgenerator.model.FontSizeLevel;
 import com.fuchen.copybookgenerator.model.GenerateRequest;
 import com.fuchen.copybookgenerator.model.GenerateResult;
 import com.fuchen.copybookgenerator.model.OutputFormat;
@@ -105,6 +106,11 @@ public class CopybookPageController {
                 new PracticeModeOption(PracticeMode.TRACE, "临摹", "保持深色字形，适合看字临写。"),
                 new PracticeModeOption(PracticeMode.COPY, "描红", "将底字变浅，适合直接覆盖描写。")
         ));
+        model.addAttribute("fontSizeLevelOptions", List.of(
+                new FontSizeLevelOption(FontSizeLevel.SMALL, "更小", "适合更高内容密度"),
+                new FontSizeLevelOption(FontSizeLevel.MEDIUM, "默认推荐", "采用更紧凑的默认大小"),
+                new FontSizeLevelOption(FontSizeLevel.LARGE, "更醒目", "在缩小后的基础上更舒展")
+        ));
     }
 
     private GenerateRequest defaultRequest() {
@@ -112,6 +118,7 @@ public class CopybookPageController {
         request.setStyle(CopybookStyle.STANDARD);
         request.setOutputFormat(OutputFormat.PNG);
         request.setPracticeMode(PracticeMode.TRACE);
+        request.setFontSizeLevel(FontSizeLevel.MEDIUM);
         return request;
     }
 
@@ -122,5 +129,8 @@ public class CopybookPageController {
     }
 
     public record PracticeModeOption(PracticeMode value, String title, String description) {
+    }
+
+    public record FontSizeLevelOption(FontSizeLevel value, String title, String description) {
     }
 }

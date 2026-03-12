@@ -17,7 +17,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import java.util.regex.Pattern;
 
 @WebMvcTest(CopybookPageController.class)
 class CopybookPageTemplateRenderingTest {
@@ -33,7 +35,7 @@ class CopybookPageTemplateRenderingTest {
 
     @Test
     void shouldRenderSinglePageProductStructure() throws Exception {
-        mockMvc.perform(get("/"))
+        MvcResult mvcResult = mockMvc.perform(get("/"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("index"))
                 .andExpect(content().string(containsString("Spring Boot + Thymeleaf 单页面")))
@@ -41,8 +43,12 @@ class CopybookPageTemplateRenderingTest {
                 .andExpect(content().string(containsString("结果展示")))
                 .andExpect(content().string(containsString("默认纸张：A4 竖版")))
                 .andExpect(content().string(containsString("生成字帖")))
+                .andExpect(content().string(containsString("字号")))
                 .andExpect(content().string(containsString("临摹")))
-                .andExpect(content().string(containsString("描红")));
+                .andExpect(content().string(containsString("描红")))
+                .andReturn();
+
+        assertCheckedFontSize(mvcResult, "MEDIUM");
     }
 
     @Test
@@ -52,6 +58,7 @@ class CopybookPageTemplateRenderingTest {
         mockMvc.perform(post("/generate")
                         .param("text", "春眠不觉晓")
                         .param("style", "COMPACT")
+                        .param("fontSizeLevel", "SMALL")
                         .param("practiceMode", "COPY")
                         .param("outputFormat", "PDF"))
                 .andExpect(status().isOk())
@@ -62,7 +69,8 @@ class CopybookPageTemplateRenderingTest {
                 .andExpect(content().string(containsString("<img")))
                 .andExpect(content().string(containsString("查看原图")))
                 .andExpect(content().string(containsString("春眠不觉晓")))
-                .andExpect(content().string(containsString("COPY")));
+                .andExpect(content().string(containsString("COPY")))
+                .andExpect(content().string(containsString("SMALL")));
     }
 
     @Test
@@ -109,5 +117,15 @@ class CopybookPageTemplateRenderingTest {
         result.setMissingChars(List.of("暂不支持的字符"));
         result.setSkippedCharCount(1);
         return result;
+    }
+
+    private void assertCheckedFontSize(MvcResult mvcResult, String expectedValue) throws Exception {
+        String html = mvcResult.getResponse().getContentAsString();
+        Pattern pattern = Pattern.compile("<input[^>]*value=\"" + expectedValue + "\"[^>]*>");
+        java.util.regex.Matcher matcher = pattern.matcher(html);
+        org.junit.jupiter.api.Assertions.assertTrue(matcher.find(), () -> "expected font size input " + expectedValue);
+        String inputTag = matcher.group();
+        org.junit.jupiter.api.Assertions.assertTrue(inputTag.contains("name=\"fontSizeLevel\""), () -> "expected fontSizeLevel input " + expectedValue);
+        org.junit.jupiter.api.Assertions.assertTrue(inputTag.contains("checked=\"checked\""), () -> "expected checked font size " + expectedValue);
     }
 }
