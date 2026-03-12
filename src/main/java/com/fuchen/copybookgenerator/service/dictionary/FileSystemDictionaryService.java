@@ -104,7 +104,7 @@ public class FileSystemDictionaryService implements DictionaryService {
     }
 
     private DictionaryIndex buildIndex(CopybookStyle style) {
-        Path styleDirectory = copybookProperties.resolveStyleDirectory(style).toAbsolutePath().normalize();
+        Path styleDirectory = copybookProperties.resolveGlyphDirectory(style).toAbsolutePath().normalize();
         if (!Files.isDirectory(styleDirectory)) {
             throw new IllegalStateException("字库目录不存在: " + styleDirectory);
         }

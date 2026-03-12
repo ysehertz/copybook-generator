@@ -10,6 +10,8 @@ public class CopybookProperties {
     private Path resourceRoot = Path.of("resource");
     private String standardDir = "transparent_chars";
     private String compactDir = "dynamic_width_chars_30";
+    private String layoutEngineDir = "layout_engine_chars";
+    private boolean useLayoutEngine = true;
     private int pageWidth = 2480;
     private int pageHeight = 3508;
     private int marginTop = 160;
@@ -44,6 +46,22 @@ public class CopybookProperties {
 
     public void setCompactDir(String compactDir) {
         this.compactDir = compactDir;
+    }
+
+    public String getLayoutEngineDir() {
+        return layoutEngineDir;
+    }
+
+    public void setLayoutEngineDir(String layoutEngineDir) {
+        this.layoutEngineDir = layoutEngineDir;
+    }
+
+    public boolean isUseLayoutEngine() {
+        return useLayoutEngine;
+    }
+
+    public void setUseLayoutEngine(boolean useLayoutEngine) {
+        this.useLayoutEngine = useLayoutEngine;
     }
 
     public int getPageWidth() {
@@ -134,11 +152,22 @@ public class CopybookProperties {
         this.generatedRoot = generatedRoot;
     }
 
-    public Path resolveStyleDirectory(CopybookStyle style) {
+    public Path resolveGlyphDirectory(CopybookStyle style) {
+        if (useLayoutEngine) {
+            return resourceRoot.resolve(layoutEngineDir);
+        }
+        return resolveLegacyGlyphDirectory(style);
+    }
+
+    public Path resolveLegacyGlyphDirectory(CopybookStyle style) {
         return switch (style) {
             case STANDARD -> resourceRoot.resolve(standardDir);
             case COMPACT -> resourceRoot.resolve(compactDir);
         };
+    }
+
+    public Path resolveStyleDirectory(CopybookStyle style) {
+        return resolveGlyphDirectory(style);
     }
 
     public int getContentWidth() {

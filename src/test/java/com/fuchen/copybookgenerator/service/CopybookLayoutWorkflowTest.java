@@ -325,6 +325,7 @@ class CopybookLayoutWorkflowTest {
         CopybookProperties properties = new CopybookProperties();
         properties.setResourceRoot(resourceRoot);
         properties.setGeneratedRoot(tempDir.resolve("generated"));
+        properties.setUseLayoutEngine(false);
         return properties;
     }
 
