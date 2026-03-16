@@ -25,6 +25,7 @@ class RequestFontSizeLayoutParamsResolverTest {
         assertEquals(150, params.compactPreset().targetGlyphHeight());
         assertEquals(18, params.compactPreset().lineSpacing());
         assertEquals(10, params.compactPreset().glyphSpacing());
+        assertEquals(-5, params.compactPreset().latinInnerSpacingAdjust());
         assertEquals(0.035d, params.compactPreset().verticalAlignOffsetRatio());
     }
 
@@ -40,6 +41,7 @@ class RequestFontSizeLayoutParamsResolverTest {
         assertEquals(130, small.compactPreset().targetGlyphHeight());
         assertEquals(14, small.compactPreset().lineSpacing());
         assertEquals(8, small.compactPreset().glyphSpacing());
+        assertEquals(-5, small.compactPreset().latinInnerSpacingAdjust());
         assertEquals(0.03d, small.compactPreset().verticalAlignOffsetRatio());
 
         assertEquals(180, medium.standardPreset().cellSize());
@@ -48,6 +50,7 @@ class RequestFontSizeLayoutParamsResolverTest {
         assertEquals(150, medium.compactPreset().targetGlyphHeight());
         assertEquals(18, medium.compactPreset().lineSpacing());
         assertEquals(10, medium.compactPreset().glyphSpacing());
+        assertEquals(-5, medium.compactPreset().latinInnerSpacingAdjust());
         assertEquals(0.035d, medium.compactPreset().verticalAlignOffsetRatio());
 
         assertEquals(206, large.standardPreset().cellSize());
@@ -56,6 +59,7 @@ class RequestFontSizeLayoutParamsResolverTest {
         assertEquals(170, large.compactPreset().targetGlyphHeight());
         assertEquals(23, large.compactPreset().lineSpacing());
         assertEquals(12, large.compactPreset().glyphSpacing());
+        assertEquals(-5, large.compactPreset().latinInnerSpacingAdjust());
         assertEquals(0.04d, large.compactPreset().verticalAlignOffsetRatio());
     }
 

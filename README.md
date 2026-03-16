@@ -100,6 +100,7 @@ resource/
 - 仅绘制行间横线
 - 适合连续练写和较长文本
 - 英文按单词级 token 换行，避免逐字母断行
+- 英文单词 token 组内使用更紧凑的字距，词内视觉不再等同于词间距
 
 ### 练习方式
 
@@ -127,9 +128,9 @@ resource/
 - `MEDIUM -> cellSize 210, paddingRatio 0.13`
 - `LARGE -> cellSize 240, paddingRatio 0.12`
 - `COMPACT`
-- `SMALL -> glyphHeight 190, targetGlyphHeight 150, lineSpacing 18, glyphSpacing 10, verticalAlignOffsetRatio 0.03`
-- `MEDIUM -> glyphHeight 220, targetGlyphHeight 175, lineSpacing 24, glyphSpacing 12, verticalAlignOffsetRatio 0.035`
-- `LARGE -> glyphHeight 250, targetGlyphHeight 200, lineSpacing 30, glyphSpacing 14, verticalAlignOffsetRatio 0.04`
+- `SMALL -> glyphHeight 165, targetGlyphHeight 130, lineSpacing 14, glyphSpacing 8, latinInnerSpacingAdjust -5, verticalAlignOffsetRatio 0.03`
+- `MEDIUM -> glyphHeight 190, targetGlyphHeight 150, lineSpacing 18, glyphSpacing 10, latinInnerSpacingAdjust -5, verticalAlignOffsetRatio 0.035`
+- `LARGE -> glyphHeight 215, targetGlyphHeight 170, lineSpacing 23, glyphSpacing 12, latinInnerSpacingAdjust -5, verticalAlignOffsetRatio 0.04`
 - 不开放自由数值输入，也不在运行时改写全局配置
 
 ### 布局与渲染

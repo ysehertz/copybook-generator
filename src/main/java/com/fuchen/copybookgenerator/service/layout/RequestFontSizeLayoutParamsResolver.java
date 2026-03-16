@@ -11,9 +11,9 @@ public class RequestFontSizeLayoutParamsResolver {
     private static final StandardFontSizePreset STANDARD_MEDIUM_PRESET = new StandardFontSizePreset(180, 0.14d);
     private static final StandardFontSizePreset STANDARD_LARGE_PRESET = new StandardFontSizePreset(206, 0.13d);
 
-    private static final CompactFontSizePreset COMPACT_SMALL_PRESET = new CompactFontSizePreset(165, 130, 14, 8, 0.03d);
-    private static final CompactFontSizePreset COMPACT_MEDIUM_PRESET = new CompactFontSizePreset(190, 150, 18, 10, 0.035d);
-    private static final CompactFontSizePreset COMPACT_LARGE_PRESET = new CompactFontSizePreset(215, 170, 23, 12, 0.04d);
+    private static final CompactFontSizePreset COMPACT_SMALL_PRESET = new CompactFontSizePreset(165, 130, 14, 8, -5, 0.03d);
+    private static final CompactFontSizePreset COMPACT_MEDIUM_PRESET = new CompactFontSizePreset(190, 150, 18, 10, -5, 0.035d);
+    private static final CompactFontSizePreset COMPACT_LARGE_PRESET = new CompactFontSizePreset(215, 170, 23, 12, -5, 0.04d);
 
     public RequestFontSizeLayoutParams resolve(CopybookStyle style, FontSizeLevel fontSizeLevel) {
         CopybookStyle resolvedStyle = style == null ? CopybookStyle.STANDARD : style;

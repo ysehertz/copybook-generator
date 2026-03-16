@@ -9,6 +9,7 @@ import com.fuchen.copybookgenerator.model.LayoutPage;
 import com.fuchen.copybookgenerator.model.LayoutPlan;
 import com.fuchen.copybookgenerator.model.ParsedLine;
 import com.fuchen.copybookgenerator.model.ParsedToken;
+import com.fuchen.copybookgenerator.model.ParsedTokenType;
 import com.fuchen.copybookgenerator.model.ParsedText;
 import com.fuchen.copybookgenerator.model.PlacedGlyph;
 import java.util.ArrayList;
@@ -117,7 +118,7 @@ public class PlaceholderLayoutService implements LayoutService {
         LayoutState state = new LayoutState(layoutPlan, rowsPerPage, linePitch);
 
         for (ParsedLine parsedLine : safeLines(parsedText)) {
-            List<List<GlyphResource>> segments = splitCompactSegments(
+            List<List<ParsedToken>> segments = splitCompactSegments(
                     compactTokens(parsedLine),
                     layoutPlan.getContentWidth(),
                     glyphSpacing,
@@ -126,18 +127,34 @@ public class PlaceholderLayoutService implements LayoutService {
             for (int segmentIndex = 0; segmentIndex < segments.size(); segmentIndex++) {
                 boolean manualBreak = segmentIndex == segments.size() - 1 && parsedLine.isEndedByManualBreak();
                 LayoutLine layoutLine = state.nextLine(lineHeight, manualBreak);
-                List<GlyphResource> segment = segments.get(segmentIndex);
+                List<ParsedToken> segment = segments.get(segmentIndex);
                 int xCursor = layoutPlan.getContentX();
-                for (int glyphIndex = 0; glyphIndex < segment.size(); glyphIndex++) {
-                    GlyphResource glyph = segment.get(glyphIndex);
-                    if (glyphIndex > 0) {
-                        xCursor += glyphSpacing;
+                ParsedToken previousToken = null;
+                for (ParsedToken token : segment) {
+                    if (previousToken != null) {
+                        xCursor += compactTokenSpacing(previousToken, token, glyphSpacing);
                     }
-                    Bounds compactBounds = calculateCompactBounds(glyph, xCursor, layoutLine.getY(), lineHeight, fontSizeLayoutParams);
-                    PlacedGlyph placedGlyph = toPlacedGlyph(glyph, compactBounds.slotX(), compactBounds.slotY(),
-                            compactBounds.slotWidth(), compactBounds.slotHeight(), compactBounds);
-                    layoutLine.getPlacedGlyphs().add(placedGlyph);
-                    xCursor += compactBounds.slotWidth();
+                    int innerSpacing = compactInnerSpacing(token, fontSizeLayoutParams);
+                    double horizontalPaddingRatio = compactHorizontalPaddingRatio(token);
+                    for (int glyphIndex = 0; glyphIndex < token.getGlyphs().size(); glyphIndex++) {
+                        GlyphResource glyph = token.getGlyphs().get(glyphIndex);
+                        if (glyphIndex > 0) {
+                            xCursor += innerSpacing;
+                        }
+                        Bounds compactBounds = calculateCompactBounds(
+                                glyph,
+                                xCursor,
+                                layoutLine.getY(),
+                                lineHeight,
+                                fontSizeLayoutParams,
+                                horizontalPaddingRatio
+                        );
+                        PlacedGlyph placedGlyph = toPlacedGlyph(glyph, compactBounds.slotX(), compactBounds.slotY(),
+                                compactBounds.slotWidth(), compactBounds.slotHeight(), compactBounds);
+                        layoutLine.getPlacedGlyphs().add(placedGlyph);
+                        xCursor += compactBounds.slotWidth();
+                    }
+                    previousToken = token;
                 }
                 layoutLine.setWidth(Math.max(0, xCursor - layoutPlan.getContentX()));
             }
@@ -160,26 +177,26 @@ public class PlaceholderLayoutService implements LayoutService {
         return segments;
     }
 
-    private List<List<GlyphResource>> splitCompactSegments(List<ParsedToken> tokens,
-                                                           int availableWidth,
-                                                           int glyphSpacing,
-                                                           RequestFontSizeLayoutParams fontSizeLayoutParams) {
-        List<List<GlyphResource>> segments = new ArrayList<>();
+    private List<List<ParsedToken>> splitCompactSegments(List<ParsedToken> tokens,
+                                                         int availableWidth,
+                                                         int glyphSpacing,
+                                                         RequestFontSizeLayoutParams fontSizeLayoutParams) {
+        List<List<ParsedToken>> segments = new ArrayList<>();
         if (tokens.isEmpty()) {
             segments.add(new ArrayList<>());
             return segments;
         }
 
-        List<GlyphResource> currentSegment = new ArrayList<>();
+        List<ParsedToken> currentSegment = new ArrayList<>();
         int currentWidth = 0;
         for (ParsedToken token : tokens) {
             if (token.getGlyphs().isEmpty()) {
                 continue;
             }
-            int tokenWidth = tokenWidth(token.getGlyphs(), glyphSpacing, fontSizeLayoutParams);
+            int tokenWidth = tokenWidth(token, fontSizeLayoutParams);
             int candidateWidth = currentSegment.isEmpty()
                     ? tokenWidth
-                    : currentWidth + glyphSpacing + tokenWidth;
+                    : currentWidth + compactTokenSpacing(currentSegment.get(currentSegment.size() - 1), token, glyphSpacing) + tokenWidth;
 
             if (!currentSegment.isEmpty() && candidateWidth > availableWidth) {
                 segments.add(currentSegment);
@@ -188,11 +205,11 @@ public class PlaceholderLayoutService implements LayoutService {
             }
 
             if (currentSegment.isEmpty() && tokenWidth > availableWidth) {
-                splitOversizedCompactToken(token.getGlyphs(), availableWidth, glyphSpacing, fontSizeLayoutParams, segments);
+                splitOversizedCompactToken(token, availableWidth, glyphSpacing, fontSizeLayoutParams, segments);
                 continue;
             }
 
-            appendTokenGlyphs(currentSegment, token.getGlyphs());
+            currentSegment.add(token);
             currentWidth = currentSegmentWidth(currentSegment, glyphSpacing, fontSizeLayoutParams);
         }
 
@@ -216,58 +233,113 @@ public class PlaceholderLayoutService implements LayoutService {
         return tokens;
     }
 
-    private void splitOversizedCompactToken(List<GlyphResource> glyphs,
+    private void splitOversizedCompactToken(ParsedToken token,
                                             int availableWidth,
                                             int glyphSpacing,
                                             RequestFontSizeLayoutParams fontSizeLayoutParams,
-                                            List<List<GlyphResource>> segments) {
-        List<GlyphResource> currentSegment = new ArrayList<>();
+                                            List<List<ParsedToken>> segments) {
+        List<GlyphResource> currentGlyphs = new ArrayList<>();
         int currentWidth = 0;
-        for (GlyphResource glyph : glyphs) {
-            int glyphWidth = glyphSlotWidth(glyph, fontSizeLayoutParams);
-            int candidateWidth = currentSegment.isEmpty()
+        int innerSpacing = compactInnerSpacing(token, fontSizeLayoutParams);
+        for (GlyphResource glyph : token.getGlyphs()) {
+            int glyphWidth = glyphSlotWidth(glyph, fontSizeLayoutParams, compactHorizontalPaddingRatio(token));
+            int candidateWidth = currentGlyphs.isEmpty()
                     ? glyphWidth
-                    : currentWidth + glyphSpacing + glyphWidth;
-            if (!currentSegment.isEmpty() && candidateWidth > availableWidth) {
-                segments.add(currentSegment);
-                currentSegment = new ArrayList<>();
+                    : currentWidth + innerSpacing + glyphWidth;
+            if (!currentGlyphs.isEmpty() && candidateWidth > availableWidth) {
+                segments.add(List.of(copyToken(token, currentGlyphs)));
+                currentGlyphs = new ArrayList<>();
                 currentWidth = 0;
             }
-            currentSegment.add(glyph);
-            currentWidth = currentSegmentWidth(currentSegment, glyphSpacing, fontSizeLayoutParams);
+            currentGlyphs.add(glyph);
+            currentWidth = currentTokenWidth(
+                    currentGlyphs,
+                    innerSpacing,
+                    fontSizeLayoutParams,
+                    compactHorizontalPaddingRatio(token)
+            );
         }
-        if (!currentSegment.isEmpty()) {
-            segments.add(currentSegment);
+        if (!currentGlyphs.isEmpty()) {
+            segments.add(List.of(copyToken(token, currentGlyphs)));
         }
     }
 
-    private int tokenWidth(List<GlyphResource> glyphs, int glyphSpacing, RequestFontSizeLayoutParams fontSizeLayoutParams) {
-        return currentSegmentWidth(glyphs, glyphSpacing, fontSizeLayoutParams);
+    private int tokenWidth(ParsedToken token, RequestFontSizeLayoutParams fontSizeLayoutParams) {
+        return currentTokenWidth(
+                token.getGlyphs(),
+                compactInnerSpacing(token, fontSizeLayoutParams),
+                fontSizeLayoutParams,
+                compactHorizontalPaddingRatio(token)
+        );
     }
 
-    private int currentSegmentWidth(List<GlyphResource> glyphs, int glyphSpacing, RequestFontSizeLayoutParams fontSizeLayoutParams) {
+    private int currentSegmentWidth(List<ParsedToken> tokens, int glyphSpacing, RequestFontSizeLayoutParams fontSizeLayoutParams) {
         int width = 0;
-        for (int index = 0; index < glyphs.size(); index++) {
+        for (int index = 0; index < tokens.size(); index++) {
             if (index > 0) {
-                width += glyphSpacing;
+                width += compactTokenSpacing(tokens.get(index - 1), tokens.get(index), glyphSpacing);
             }
-            width += glyphSlotWidth(glyphs.get(index), fontSizeLayoutParams);
+            width += tokenWidth(tokens.get(index), fontSizeLayoutParams);
         }
         return width;
     }
 
-    private int glyphSlotWidth(GlyphResource glyph, RequestFontSizeLayoutParams fontSizeLayoutParams) {
+    private int currentTokenWidth(List<GlyphResource> glyphs,
+                                  int innerSpacing,
+                                  RequestFontSizeLayoutParams fontSizeLayoutParams,
+                                  double horizontalPaddingRatio) {
+        int width = 0;
+        for (int index = 0; index < glyphs.size(); index++) {
+            if (index > 0) {
+                width += innerSpacing;
+            }
+            width += glyphSlotWidth(glyphs.get(index), fontSizeLayoutParams, horizontalPaddingRatio);
+        }
+        return width;
+    }
+
+    private int glyphSlotWidth(GlyphResource glyph,
+                               RequestFontSizeLayoutParams fontSizeLayoutParams,
+                               double horizontalPaddingRatio) {
         return calculateCompactBounds(
                 glyph,
                 0,
                 0,
                 fontSizeLayoutParams.compactPreset().glyphHeight(),
-                fontSizeLayoutParams
+                fontSizeLayoutParams,
+                horizontalPaddingRatio
         ).slotWidth();
     }
 
-    private void appendTokenGlyphs(List<GlyphResource> currentSegment, List<GlyphResource> tokenGlyphs) {
-        currentSegment.addAll(tokenGlyphs);
+    private int compactInnerSpacing(ParsedToken token, RequestFontSizeLayoutParams fontSizeLayoutParams) {
+        if (token.getType() == ParsedTokenType.LATIN_WORD) {
+            CompactFontSizePreset compactPreset = fontSizeLayoutParams.compactPreset();
+            return Math.max(-compactPreset.glyphSpacing(),
+                    compactPreset.glyphSpacing() + compactPreset.latinInnerSpacingAdjust());
+        }
+        return fontSizeLayoutParams.compactPreset().glyphSpacing();
+    }
+
+    private int compactTokenSpacing(ParsedToken previousToken, ParsedToken currentToken, int glyphSpacing) {
+        if (previousToken.getType() == ParsedTokenType.LATIN_WORD || currentToken.getType() == ParsedTokenType.LATIN_WORD) {
+            return Math.max(1, (int) Math.round(glyphSpacing * 0.55d));
+        }
+        return glyphSpacing;
+    }
+
+    private double compactHorizontalPaddingRatio(ParsedToken token) {
+        if (token.getType() == ParsedTokenType.LATIN_WORD) {
+            return 0.0d;
+        }
+        return copybookProperties.getCompactPaddingRatio();
+    }
+
+    private ParsedToken copyToken(ParsedToken source, List<GlyphResource> glyphs) {
+        ParsedToken token = new ParsedToken();
+        token.setType(source.getType());
+        token.setText(source.getText());
+        token.setGlyphs(new ArrayList<>(glyphs));
+        return token;
     }
 
     private List<ParsedLine> safeLines(ParsedText parsedText) {
@@ -323,10 +395,11 @@ public class PlaceholderLayoutService implements LayoutService {
                                           int slotX,
                                           int slotY,
                                           int slotHeight,
-                                          RequestFontSizeLayoutParams fontSizeLayoutParams) {
+                                          RequestFontSizeLayoutParams fontSizeLayoutParams,
+                                          double horizontalPaddingRatio) {
         CompactFontSizePreset compactPreset = fontSizeLayoutParams.compactPreset();
         int verticalPadding = Math.max(0, (int) Math.round(slotHeight * copybookProperties.getCompactPaddingRatio()));
-        int horizontalPadding = verticalPadding;
+        int horizontalPadding = Math.max(0, (int) Math.round(slotHeight * horizontalPaddingRatio));
         int maxDrawHeight = Math.max(MIN_DRAW_SIZE, slotHeight - (verticalPadding * 2));
         int targetDrawHeight = Math.min(
                 Math.max(MIN_DRAW_SIZE, compactPreset.targetGlyphHeight()),

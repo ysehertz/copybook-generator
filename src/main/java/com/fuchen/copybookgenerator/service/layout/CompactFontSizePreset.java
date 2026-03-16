@@ -5,6 +5,7 @@ public record CompactFontSizePreset(
         int targetGlyphHeight,
         int lineSpacing,
         int glyphSpacing,
+        int latinInnerSpacingAdjust,
         double verticalAlignOffsetRatio
 ) {
 }

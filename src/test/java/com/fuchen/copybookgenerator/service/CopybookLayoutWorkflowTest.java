@@ -21,6 +21,7 @@ import com.fuchen.copybookgenerator.model.PracticeMode;
 import com.fuchen.copybookgenerator.service.dictionary.FileSystemDictionaryService;
 import com.fuchen.copybookgenerator.service.dictionary.Java2dFontFallbackGlyphSource;
 import com.fuchen.copybookgenerator.service.export.FileSystemExportService;
+import com.fuchen.copybookgenerator.service.layout.CompactFontSizePreset;
 import com.fuchen.copybookgenerator.service.layout.RequestFontSizeLayoutParamsResolver;
 import com.fuchen.copybookgenerator.service.layout.PlaceholderLayoutService;
 import com.fuchen.copybookgenerator.service.render.CopybookPageImageRenderer;
@@ -423,7 +424,8 @@ class CopybookLayoutWorkflowTest {
         FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
         PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
 
-        GenerateRequest request = request("supercalifragilisticexpialidocious", CopybookStyle.COMPACT, OutputFormat.PNG);
+        String overlongWord = "supercalifragilisticexpialidocious".repeat(3);
+        GenerateRequest request = request(overlongWord, CopybookStyle.COMPACT, OutputFormat.PNG);
         LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
 
         assertTrue(layoutPlan.getPageCount() >= 1);
@@ -432,7 +434,7 @@ class CopybookLayoutWorkflowTest {
                 .flatMap(page -> page.getLines().stream())
                 .mapToInt(line -> line.getPlacedGlyphs().size())
                 .sum();
-        assertEquals("supercalifragilisticexpialidocious".length(), glyphCount);
+        assertEquals(overlongWord.length(), glyphCount);
     }
 
     @Test
@@ -693,6 +695,38 @@ class CopybookLayoutWorkflowTest {
                 glyphs.get(1).getSlotX());
         glyphs.forEach(this::assertDrawWithinSlot);
         glyphs.forEach(this::assertLegacyDrawCompatibility);
+    }
+
+    @Test
+    void shouldUseTighterSpacingInsideCompactEnglishWordTokens() throws IOException {
+        CopybookProperties properties = createPropertiesWithGlyphs(
+                glyph("A", 120, 300),
+                glyph("B", 120, 300),
+                glyph("C", 120, 300)
+        );
+        FileSystemDictionaryService dictionaryService = createDictionaryService(properties);
+        PlaceholderLayoutService layoutService = new PlaceholderLayoutService(properties);
+
+        GenerateRequest request = request("AB C", CopybookStyle.COMPACT, OutputFormat.PNG);
+        LayoutPlan layoutPlan = layoutService.plan(request, dictionaryService.scan(request));
+
+        List<PlacedGlyph> glyphs = layoutPlan.getPages().get(0).getLines().get(0).getPlacedGlyphs();
+        assertEquals(3, glyphs.size());
+
+        int innerGap = glyphs.get(1).getSlotX() - (glyphs.get(0).getSlotX() + glyphs.get(0).getSlotWidth());
+        int tokenGap = glyphs.get(2).getSlotX() - (glyphs.get(1).getSlotX() + glyphs.get(1).getSlotWidth());
+        int innerDrawGap = glyphs.get(1).getDrawX() - (glyphs.get(0).getDrawX() + glyphs.get(0).getDrawWidth());
+        int tokenDrawGap = glyphs.get(2).getDrawX() - (glyphs.get(1).getDrawX() + glyphs.get(1).getDrawWidth());
+        CompactFontSizePreset compactPreset = fontSizeResolver.resolve(CopybookStyle.COMPACT, FontSizeLevel.MEDIUM).compactPreset();
+        int baseSpacing = compactPreset.glyphSpacing();
+        int expectedInnerSpacing = baseSpacing + compactPreset.latinInnerSpacingAdjust();
+
+        assertEquals(expectedInnerSpacing, innerGap);
+        assertTrue(tokenGap > innerGap);
+        assertTrue(tokenGap < baseSpacing);
+        assertTrue(innerDrawGap >= 0);
+        assertTrue(tokenDrawGap > innerDrawGap);
+        assertTrue(tokenDrawGap < baseSpacing + 10);
     }
 
     @Test
