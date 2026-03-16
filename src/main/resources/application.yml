@@ -12,7 +12,7 @@ copybook:
   resource-root: resource
   standard-dir: transparent_chars
   compact-dir: dynamic_width_chars_30
-  layout-engine-dir: layout_engine_chars
+  layout-engine-dir: layout_engine_chars_visual_center
   use-layout-engine: true
   page-width: 2480
   page-height: 3508
