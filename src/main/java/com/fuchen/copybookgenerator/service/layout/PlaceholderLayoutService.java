@@ -408,11 +408,11 @@ public class PlaceholderLayoutService implements LayoutService {
         int drawWidth = scaleWidth(glyph, targetDrawHeight, Integer.MAX_VALUE);
         int slotWidth = Math.max(drawWidth + (horizontalPadding * 2), MIN_DRAW_SIZE);
         int drawX = slotX + horizontalPadding;
-        int baseDrawY = slotY + ((slotHeight - targetDrawHeight) / 2);
-        int offsetY = (int) Math.round(slotHeight * compactPreset.verticalAlignOffsetRatio());
+        int inferredBottomPadding = (int) Math.round(slotHeight * compactPreset.verticalAlignOffsetRatio());
         int minDrawY = slotY;
         int maxDrawY = Math.max(slotY, (slotY + slotHeight) - targetDrawHeight);
-        int drawY = Math.max(minDrawY, Math.min(maxDrawY, baseDrawY + offsetY));
+        int drawY = Math.max(minDrawY, Math.min(maxDrawY,
+                (slotY + slotHeight) - targetDrawHeight - inferredBottomPadding));
         return new Bounds(slotX, slotY, slotWidth, slotHeight, drawX, drawY, drawWidth, targetDrawHeight);
     }
 

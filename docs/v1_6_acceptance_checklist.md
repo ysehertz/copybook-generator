@@ -9,7 +9,7 @@
 - `COMPACT` 下字号会同步影响行框高度、目标字高、字距、行距和分页。
 - `COMPACT` 下英文按单词级 token 换行，不再默认逐字母断行。
 - 超长英文单词在空行放不下时可兜底拆分，不会死循环。
-- `COMPACT` 下字形垂直位置已做下移校准，缓解“上紧下松”问题。
+- `COMPACT` 下字形垂直位置已切换为下边距目标值推导，固定行框高度下视觉位置更稳定。
 - `TRACE` 与 `COPY` 在三档字号下均可正常生成。
 - 多页预览、PNG、PDF、ZIP 下载链路不回退。
 - `PDF` 导出物理页面尺寸为标准 `A4`，打印时不再放大超出 `A4`。
@@ -20,7 +20,7 @@
 - 请求级字号 preset 解析稳定，且不会串值污染。
 - `STANDARD` 下不同字号的 `cellSize`、列数、页数与 draw 缩放联动稳定。
 - `COMPACT` 下不同字号的 `glyphHeight`、`targetGlyphHeight`、`lineSpacing`、`glyphSpacing` 联动稳定。
-- `COMPACT` 下 `verticalAlignOffsetRatio` 会让 draw 相对旧居中值小幅下移，且不越界。
+- `COMPACT` 下 `verticalAlignOffsetRatio` 会参与下边距目标值推导，draw 相对旧居中值小幅下移且不越界。
 - `COMPACT` 下英文 token 分组、整词换行、超长单词兜底拆分稳定。
 - 中英数标点混排下，fallback 与主字库共存时布局与导出链路不回退。
 - `TRACE / COPY`、预览、ZIP、PDF 在 `STANDARD / COMPACT` 三档字号下保持稳定。

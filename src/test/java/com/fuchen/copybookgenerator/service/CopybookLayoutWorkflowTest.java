@@ -528,6 +528,7 @@ class CopybookLayoutWorkflowTest {
         assertTrue(glyph.getDrawY() > oldCenteredDrawY);
         assertTrue(newTopPadding > oldTopPadding);
         assertTrue(newBottomPadding < oldBottomPadding);
+        assertEquals((int) Math.round(glyph.getSlotHeight() * 0.035d), newBottomPadding);
         assertDrawWithinSlot(glyph);
     }
 
@@ -548,12 +549,16 @@ class CopybookLayoutWorkflowTest {
         int smallCenteredDrawY = smallGlyph.getSlotY() + ((smallGlyph.getSlotHeight() - smallGlyph.getDrawHeight()) / 2);
         int mediumCenteredDrawY = mediumGlyph.getSlotY() + ((mediumGlyph.getSlotHeight() - mediumGlyph.getDrawHeight()) / 2);
         int largeCenteredDrawY = largeGlyph.getSlotY() + ((largeGlyph.getSlotHeight() - largeGlyph.getDrawHeight()) / 2);
+        int smallBottomPadding = (smallGlyph.getSlotY() + smallGlyph.getSlotHeight()) - (smallGlyph.getDrawY() + smallGlyph.getDrawHeight());
+        int mediumBottomPadding = (mediumGlyph.getSlotY() + mediumGlyph.getSlotHeight()) - (mediumGlyph.getDrawY() + mediumGlyph.getDrawHeight());
+        int largeBottomPadding = (largeGlyph.getSlotY() + largeGlyph.getSlotHeight()) - (largeGlyph.getDrawY() + largeGlyph.getDrawHeight());
 
         assertTrue(smallGlyph.getDrawY() > smallCenteredDrawY);
         assertTrue(mediumGlyph.getDrawY() > mediumCenteredDrawY);
         assertTrue(largeGlyph.getDrawY() > largeCenteredDrawY);
-        assertNotEquals(smallGlyph.getDrawY() - smallCenteredDrawY, mediumGlyph.getDrawY() - mediumCenteredDrawY);
-        assertNotEquals(mediumGlyph.getDrawY() - mediumCenteredDrawY, largeGlyph.getDrawY() - largeCenteredDrawY);
+        assertEquals((int) Math.round(smallGlyph.getSlotHeight() * 0.03d), smallBottomPadding);
+        assertEquals((int) Math.round(mediumGlyph.getSlotHeight() * 0.035d), mediumBottomPadding);
+        assertEquals((int) Math.round(largeGlyph.getSlotHeight() * 0.04d), largeBottomPadding);
         assertDrawWithinSlot(smallGlyph);
         assertDrawWithinSlot(mediumGlyph);
         assertDrawWithinSlot(largeGlyph);

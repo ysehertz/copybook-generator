@@ -121,7 +121,7 @@ resource/
 - `V1.6` 第三轮开始，字号实现为“请求级骨架联动 preset”，会同时影响版式骨架和字形绘制尺寸
 - `STANDARD` 通过请求级 `cellSize + paddingRatio` 联动格子大小、分页和格内 draw 占比
 - `COMPACT` 通过请求级 `glyphHeight + targetGlyphHeight + lineSpacing + glyphSpacing` 联动行框高度、字距、行距、换行和分页
-- `COMPACT` 通过请求级 `verticalAlignOffsetRatio` 对字形做小幅下移，缓解“上紧下松”的视觉问题
+- `COMPACT` 通过请求级 `verticalAlignOffsetRatio` 推导字形的下边距目标值，顶部留白由固定行框高度自然反推
 - 当前请求级 preset 为：
 - `STANDARD`
 - `SMALL -> cellSize 180, paddingRatio 0.14`
