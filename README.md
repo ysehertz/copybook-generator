@@ -213,5 +213,6 @@ mvn test
 - `COMPACT` 支持英文单词级 token 换行
 - `COMPACT` 完成字形垂直对齐校准
 - fallback、预览、PNG、PDF、ZIP 链路继续稳定
+- 引入新的主字库 `layout_engine_chars_visual_center` ，在保持 `layout_engine_chars` 统一高度`350`约定的基础上，进一步优化了字形视觉中心的稳定性。
 
 当前版本可以作为后续继续演进文件治理、描红精细化参数和更复杂英文排版规则的稳定基线。
