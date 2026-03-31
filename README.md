@@ -7,7 +7,7 @@
 - `STANDARD` 经典田字格样式
 - `COMPACT` 紧凑横线样式
 - 字号档位 `SMALL / MEDIUM / LARGE`
-- 统一主字库 `layout_engine_chars`
+- 默认主字库 `layout_engine_chars_visual_center`
 - `COMPACT` 英文单词级分组排版
 - `TRACE` 临摹模式
 - `COPY` 描红模式
@@ -39,13 +39,18 @@ http://localhost:8080/
 
 ```text
 resource/
+  layout_engine_chars_visual_center/
   layout_engine_chars/
   transparent_chars/
   dynamic_width_chars_30/
 ```
 
 其中：
-- `layout_engine_chars`：`V1.5` 统一主字库，默认启用
+- `layout_engine_chars_visual_center`：`V1.6` 默认主字库
+  - 当前素材高度统一为 `350`
+  - 在保持统一高度约定的前提下，进一步优化字形视觉中心稳定性
+  - `STANDARD` 和 `COMPACT` 默认都从该目录读取字形
+- `layout_engine_chars`：`V1.5` 主字库，作为历史兼容素材保留
   - 当前素材高度统一为 `300`
   - `300` 的基准来自主字库中最高字形的高度
   - 各字宽度尽量贴近字形实际宽度，不再强制统一宽度
@@ -68,7 +73,8 @@ resource/
 - `copybook.fallback-antialias`
 
 当 `copybook.use-layout-engine=true` 时：
-- `STANDARD` 和 `COMPACT` 都从 `layout_engine_chars` 读取字形
+- `STANDARD` 和 `COMPACT` 都从 `copybook.layout-engine-dir` 指向的主字库读取字形
+- `V1.6` 默认值为 `layout_engine_chars_visual_center`
 
 当 `copybook.use-layout-engine=false` 时：
 - `STANDARD -> transparent_chars`
@@ -77,7 +83,7 @@ resource/
 ## Fallback 说明
 
 - `V1.6` 起，主字库未命中时会在字典扫描层尝试 `fallback`
-- 中文字符仍优先且仅优先使用 `layout_engine_chars`
+- 中文字符仍优先且仅优先使用当前启用的主字库
 - `fallback` 首阶段仅支持英文字母、数字、常见中英文标点
 - `fallback` 生成通用透明背景 PNG，并统一缓存到 `generated/fallback-cache`
 - `STANDARD / COMPACT / TRACE / COPY` 复用同一套 fallback PNG；`TRACE / COPY` 的深浅差异仍由渲染层 alpha 控制
@@ -168,6 +174,7 @@ mvn test
 - `docs/v1-acceptance-checklist.md`
 - `docs/v1_5_acceptance_checklist.md`
 - `docs/v1_6_acceptance_checklist.md`
+- `docs/v1_7_acceptance_checklist.md`
 
 过程方案文档：
 
@@ -213,6 +220,7 @@ mvn test
 - `COMPACT` 支持英文单词级 token 换行
 - `COMPACT` 完成字形垂直对齐校准
 - fallback、预览、PNG、PDF、ZIP 链路继续稳定
-- 引入新的主字库 `layout_engine_chars_visual_center` ，在保持 `layout_engine_chars` 统一高度`350`约定的基础上，进一步优化了字形视觉中心的稳定性。
+- 默认主字库切换为 `layout_engine_chars_visual_center`
+- `layout_engine_chars_visual_center` 采用统一高度 `350`、宽度贴近实际字宽的素材约定，并进一步优化了字形视觉中心稳定性
 
 当前版本可以作为后续继续演进文件治理、描红精细化参数和更复杂英文排版规则的稳定基线。

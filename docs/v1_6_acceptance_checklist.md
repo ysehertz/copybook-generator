@@ -2,7 +2,7 @@
 
 ## 功能验收项
 
-- 默认启用统一主字库 `layout_engine_chars`。
+- 默认启用统一主字库 `layout_engine_chars_visual_center`，素材统一高度为 `350`。
 - 主字库缺字时可对英数字和常见中英文标点走 `fallback`。
 - 页面支持 `SMALL / MEDIUM / LARGE` 三档字号，默认 `MEDIUM`。
 - `STANDARD` 下字号会同步影响格子尺寸与格内字形占比。
@@ -39,6 +39,7 @@
 ## 当前已知限制
 
 - `fallback` 视觉风格仍依赖本机字体环境。
+- 历史主字库 `layout_engine_chars` 仍保留在资源目录中，但不再作为 `V1.6` 默认主字库口径。
 - 英文标点当前仍作为独立 token，极端换行下可能悬挂到下一行。
 - 当前不支持 URL、邮箱、缩写词等复杂英文语义。
 - 暂无生成文件清理策略。
