@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "copybook_generator",
+  "project_id": "d6c65bf8-5240-4dc7-b210-e022d1d8d070"
+}
