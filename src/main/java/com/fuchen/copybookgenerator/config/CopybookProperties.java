@@ -28,6 +28,8 @@ public class CopybookProperties {
     private float traceAlpha = 1.0f;
     private float copyAlpha = 0.36f;
     private Path generatedRoot = Path.of("generated");
+    private Path fontSizeDbPath = Path.of("generated", "font-size-config", "copybook");
+    private String defaultFontSchemeKey = "default";
     private boolean fallbackEnabled = true;
     private java.util.List<String> fallbackFontFamilies = new java.util.ArrayList<>(java.util.List.of(
             "Microsoft YaHei UI",
@@ -212,6 +214,22 @@ public class CopybookProperties {
 
     public void setGeneratedRoot(Path generatedRoot) {
         this.generatedRoot = generatedRoot;
+    }
+
+    public Path getFontSizeDbPath() {
+        return fontSizeDbPath;
+    }
+
+    public void setFontSizeDbPath(Path fontSizeDbPath) {
+        this.fontSizeDbPath = fontSizeDbPath;
+    }
+
+    public String getDefaultFontSchemeKey() {
+        return defaultFontSchemeKey;
+    }
+
+    public void setDefaultFontSchemeKey(String defaultFontSchemeKey) {
+        this.defaultFontSchemeKey = defaultFontSchemeKey;
     }
 
     public boolean isFallbackEnabled() {

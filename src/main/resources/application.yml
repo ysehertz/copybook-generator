@@ -1,6 +1,10 @@
 spring:
   application:
     name: copybook-generator
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/font-size-schema.sql
   thymeleaf:
     cache: false
     encoding: UTF-8
@@ -30,6 +34,8 @@ copybook:
   trace-alpha: 1.0
   copy-alpha: 0.36
   generated-root: generated
+  font-size-db-path: generated/font-size-config/copybook
+  default-font-scheme-key: default
   fallback-enabled: true
   fallback-font-families:
     - Microsoft YaHei UI

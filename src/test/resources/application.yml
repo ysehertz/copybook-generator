@@ -1,2 +1,9 @@
+spring:
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/font-size-schema.sql
+
 copybook:
   generated-root: target/generated-test
+  font-size-db-path: target/font-size-config-test/copybook
