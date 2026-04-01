@@ -6,4 +6,4 @@ spring:
 
 copybook:
   generated-root: target/generated-test
-  font-size-db-path: target/font-size-config-test/copybook
+  font-size-db-path: target/font-size-config-test/${random.uuid}/copybook

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>字号参数配置</title>
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Microsoft YaHei UI", "PingFang SC", sans-serif;
+            --bg: #f4f1ea;
+            --paper: rgba(255, 255, 255, 0.88);
+            --line: #ddcfba;
+            --line-strong: #c5b396;
+            --text: #2c241c;
+            --muted: #726759;
+            --primary: #8a4d2f;
+            --primary-soft: #f6e7dc;
+            --success: #256f4f;
+            --success-soft: #eaf7f0;
+            --danger: #a63d31;
+            --danger-soft: #fdebe7;
+            --shadow: 0 18px 48px rgba(76, 55, 33, 0.08);
+            --radius-lg: 24px;
+            --radius-md: 18px;
+            --radius-sm: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            color: var(--text);
+            background:
+                    radial-gradient(circle at top, rgba(255, 255, 255, 0.86), transparent 38%),
+                    linear-gradient(180deg, #f6f1e7 0%, #f2ede3 100%);
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .page-shell {
+            width: min(1240px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 32px 0 56px;
+        }
+
+        .hero,
+        .panel {
+            border: 1px solid rgba(154, 129, 98, 0.18);
+            border-radius: var(--radius-lg);
+            background: var(--paper);
+            box-shadow: var(--shadow);
+        }
+
+        .hero {
+            padding: 28px 32px;
+            background: linear-gradient(135deg, rgba(255, 248, 240, 0.98), rgba(255, 255, 255, 0.92));
+        }
+
+        .eyebrow,
+        .level-chip {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .eyebrow {
+            padding: 6px 12px;
+            background: rgba(138, 77, 47, 0.1);
+            color: var(--primary);
+            font-size: 14px;
+        }
+
+        h1,
+        h2,
+        h3,
+        p {
+            margin: 0;
+        }
+
+        h1 {
+            margin-top: 14px;
+            font-size: clamp(30px, 5vw, 42px);
+        }
+
+        .hero p {
+            margin-top: 14px;
+            max-width: 780px;
+            color: var(--muted);
+            line-height: 1.75;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .hero-link,
+        .submit-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0 20px;
+            border-radius: 999px;
+            font: inherit;
+            font-weight: 700;
+        }
+
+        .hero-link {
+            border: 1px solid rgba(138, 77, 47, 0.18);
+            background: rgba(255, 255, 255, 0.72);
+        }
+
+        .workspace {
+            display: grid;
+            gap: 24px;
+            margin-top: 24px;
+        }
+
+        .panel {
+            padding: 28px;
+        }
+
+        .panel-heading {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .panel-heading p,
+        .muted-note,
+        .section-help,
+        .field-hint {
+            color: var(--muted);
+        }
+
+        .muted-note,
+        .section-help,
+        .field-hint,
+        .field-error {
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .message-box {
+            padding: 16px 18px;
+            border-radius: var(--radius-md);
+            line-height: 1.7;
+            margin-bottom: 18px;
+        }
+
+        .message-box ul {
+            margin: 8px 0 0;
+            padding-left: 18px;
+        }
+
+        .message-box.error {
+            background: var(--danger-soft);
+            color: var(--danger);
+            border: 1px solid rgba(166, 61, 49, 0.18);
+        }
+
+        .message-box.success {
+            background: var(--success-soft);
+            color: var(--success);
+            border: 1px solid rgba(37, 111, 79, 0.16);
+        }
+
+        .preset-section + .preset-section {
+            margin-top: 26px;
+        }
+
+        .preset-grid {
+            display: grid;
+            gap: 16px;
+            margin-top: 14px;
+        }
+
+        .preset-card {
+            padding: 18px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(145, 123, 96, 0.18);
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .preset-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .level-chip {
+            padding: 5px 12px;
+            background: rgba(138, 77, 47, 0.1);
+            color: var(--primary);
+            font-size: 13px;
+        }
+
+        .field-grid {
+            display: grid;
+            gap: 14px;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+
+        .field-group {
+            display: grid;
+            gap: 6px;
+        }
+
+        .field-group label {
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .field-group input {
+            width: 100%;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: var(--radius-sm);
+            background: #fffdf9;
+            color: var(--text);
+            font: inherit;
+        }
+
+        .field-group input:focus {
+            outline: none;
+            border-color: rgba(138, 77, 47, 0.52);
+            box-shadow: 0 0 0 4px rgba(138, 77, 47, 0.12);
+        }
+
+        .field-error {
+            color: var(--danger);
+        }
+
+        .submit-area {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            margin-top: 24px;
+            padding-top: 22px;
+            border-top: 1px solid rgba(197, 179, 150, 0.5);
+        }
+
+        .submit-button {
+            border: none;
+            background: linear-gradient(135deg, #8a4d2f, #b26944);
+            color: #fff;
+            box-shadow: 0 10px 24px rgba(138, 77, 47, 0.25);
+            cursor: pointer;
+        }
+
+        @media (max-width: 720px) {
+            .page-shell {
+                width: min(100%, calc(100% - 20px));
+                padding-top: 20px;
+            }
+
+            .hero,
+            .panel {
+                padding: 20px;
+            }
+
+            .panel-heading,
+            .preset-header,
+            .submit-area {
+                display: grid;
+            }
+        }
+    </style>
+</head>
+<body>
+<main class="page-shell">
+    <section class="hero">
+        <span class="eyebrow">V1.7 字号参数配置</span>
+        <h1>独立字号配置页</h1>
+        <p>这里负责维护数据库中的 `STANDARD / COMPACT` 三档字号参数。生成页只负责发起生成，不混入参数编辑逻辑；保存后，后续生成请求会直接读取这里的持久化结果。</p>
+        <div class="hero-actions">
+            <a class="hero-link" th:href="@{/}">返回生成页</a>
+        </div>
+    </section>
+
+    <section class="workspace">
+        <section class="panel">
+            <div class="panel-heading">
+                <div>
+                    <h2>参数编辑</h2>
+                    <p>STANDARD 负责格子尺寸与留白；COMPACT 负责行高、目标字高、字距、行距与垂直对齐。</p>
+                </div>
+                <span class="muted-note">当前默认字体方案：Default</span>
+            </div>
+
+            <div th:if="${saveSuccess}" class="message-box success" role="status">
+                <strong>保存成功</strong>
+                <div>新的字号参数已写入数据库，后续生成请求会读取最新配置。</div>
+            </div>
+
+            <form th:action="@{/font-size-config}" th:object="${fontSizePresetConfigForm}" method="post">
+                <div th:if="${#fields.hasErrors('*')}" class="message-box error" role="alert">
+                    <strong>参数校验未通过</strong>
+                    <ul>
+                        <li th:each="err : ${#fields.errors('*')}" th:text="${err}"></li>
+                    </ul>
+                </div>
+
+                <section class="preset-section">
+                    <h3>STANDARD</h3>
+                    <p class="section-help">至少维护 `cellSize` 与 `paddingRatio`，保持 `SMALL / MEDIUM / LARGE` 语义不变。</p>
+                    <div class="preset-grid">
+                        <article class="preset-card"
+                                 th:each="preset, stat : *{standardPresets}">
+                            <div class="preset-header">
+                                <div>
+                                    <span class="level-chip" th:text="${preset.fontSizeLevel}"></span>
+                                </div>
+                                <span class="field-hint">经典田字格</span>
+                            </div>
+                            <input type="hidden" th:field="*{standardPresets[__${stat.index}__].fontSizeLevel}">
+                            <div class="field-grid">
+                                <div class="field-group">
+                                    <label>cellSize</label>
+                                    <input type="number"
+                                           th:field="*{standardPresets[__${stat.index}__].cellSize}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('standardPresets[' + stat.index + '].cellSize')}"
+                                         th:errors="*{standardPresets[__${stat.index}__].cellSize}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>paddingRatio</label>
+                                    <input type="number"
+                                           step="0.01"
+                                           th:field="*{standardPresets[__${stat.index}__].paddingRatio}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('standardPresets[' + stat.index + '].paddingRatio')}"
+                                         th:errors="*{standardPresets[__${stat.index}__].paddingRatio}"></div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="preset-section">
+                    <h3>COMPACT</h3>
+                    <p class="section-help">维护横线格的高度、目标字高、字距、行距和垂直对齐比例。</p>
+                    <div class="preset-grid">
+                        <article class="preset-card"
+                                 th:each="preset, stat : *{compactPresets}">
+                            <div class="preset-header">
+                                <div>
+                                    <span class="level-chip" th:text="${preset.fontSizeLevel}"></span>
+                                </div>
+                                <span class="field-hint">紧凑横线格</span>
+                            </div>
+                            <input type="hidden" th:field="*{compactPresets[__${stat.index}__].fontSizeLevel}">
+                            <div class="field-grid">
+                                <div class="field-group">
+                                    <label>glyphHeight</label>
+                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].glyphHeight}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].glyphHeight')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].glyphHeight}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>targetGlyphHeight</label>
+                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].targetGlyphHeight}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].targetGlyphHeight')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].targetGlyphHeight}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>lineSpacing</label>
+                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].lineSpacing}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].lineSpacing')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].lineSpacing}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>glyphSpacing</label>
+                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].glyphSpacing}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].glyphSpacing')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].glyphSpacing}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>latinInnerSpacingAdjust</label>
+                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].latinInnerSpacingAdjust}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].latinInnerSpacingAdjust')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].latinInnerSpacingAdjust}"></div>
+                                </div>
+                                <div class="field-group">
+                                    <label>verticalAlignOffsetRatio</label>
+                                    <input type="number"
+                                           step="0.005"
+                                           th:field="*{compactPresets[__${stat.index}__].verticalAlignOffsetRatio}">
+                                    <div class="field-error"
+                                         th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].verticalAlignOffsetRatio')}"
+                                         th:errors="*{compactPresets[__${stat.index}__].verticalAlignOffsetRatio}"></div>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <div class="submit-area">
+                    <div class="muted-note">保存后不会新增 `CUSTOM` 档位，只覆盖现有三档 preset。</div>
+                    <button class="submit-button" type="submit">保存字号参数</button>
+                </div>
+            </form>
+        </section>
+    </section>
+</main>
+</body>
+</html>

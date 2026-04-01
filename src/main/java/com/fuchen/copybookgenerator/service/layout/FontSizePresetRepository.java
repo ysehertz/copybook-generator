@@ -97,6 +97,39 @@ public class FontSizePresetRepository {
                 """, this::mapDefinition, fontSchemeKey);
     }
 
+    public void upsertPreset(long fontSchemeId, FontSizePresetDefinition definition) {
+        jdbcTemplate.update("""
+                MERGE INTO font_size_presets (
+                    font_scheme_id,
+                    copybook_style,
+                    font_size_level,
+                    cell_size,
+                    padding_ratio,
+                    glyph_height,
+                    target_glyph_height,
+                    line_spacing,
+                    glyph_spacing,
+                    latin_inner_spacing_adjust,
+                    vertical_align_offset_ratio,
+                    updated_at
+                )
+                KEY (font_scheme_id, copybook_style, font_size_level)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+                """,
+                fontSchemeId,
+                definition.style().name(),
+                definition.fontSizeLevel().name(),
+                definition.cellSize(),
+                definition.paddingRatio(),
+                definition.glyphHeight(),
+                definition.targetGlyphHeight(),
+                definition.lineSpacing(),
+                definition.glyphSpacing(),
+                definition.latinInnerSpacingAdjust(),
+                definition.verticalAlignOffsetRatio()
+        );
+    }
+
     private FontSizePresetDefinition mapDefinition(ResultSet resultSet, int rowNum) throws SQLException {
         return new FontSizePresetDefinition(
                 CopybookStyle.valueOf(resultSet.getString("copybook_style")),

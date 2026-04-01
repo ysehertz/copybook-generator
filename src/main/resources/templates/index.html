@@ -613,6 +613,10 @@
                     <strong>COMPACT</strong>
                     <span>紧凑横线字帖，页面利用率更高，适合连续练写与更长文本内容。</span>
                 </div>
+                <a class="support-card" th:href="@{/font-size-config}">
+                    <strong>字号配置</strong>
+                    <span>V1.7 新增独立参数页，可分别维护 STANDARD / COMPACT 三档 preset。</span>
+                </a>
             </div>
         </div>
     </section>
@@ -622,9 +626,9 @@
             <div class="panel-heading">
                 <div>
                     <h2>输入与配置</h2>
-                    <p>直接在当前页面生成，不跳转到新页面。系统会保留你的输入内容、样式选择和输出格式。</p>
+                    <p>当前页面只负责生成。若需要调整数据库中的三档字号参数，请前往独立的字号配置页。</p>
                 </div>
-                <span class="muted-note">默认纸张：A4 竖版</span>
+                <a class="muted-note" th:href="@{/font-size-config}">默认纸张：A4 竖版 · 打开字号配置页</a>
             </div>
 
             <form th:action="@{/generate}" th:object="${generateRequest}" method="post" class="form-layout">
