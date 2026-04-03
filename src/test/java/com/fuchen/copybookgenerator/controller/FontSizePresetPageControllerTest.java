@@ -47,13 +47,68 @@ class FontSizePresetPageControllerTest {
                 .andExpect(view().name("font-size-config"))
                 .andExpect(content().string(containsString("独立字号配置页")))
                 .andExpect(content().string(containsString("格子尺寸")))
-                .andExpect(content().string(containsString("实时预览")))
-                .andExpect(content().string(containsString("STANDARD 预览")))
-                .andExpect(content().string(containsString("COMPACT 预览")))
+                .andExpect(content().string(containsString("真实预览")))
+                .andExpect(content().string(containsString("刷新真实预览")))
+                .andExpect(content().string(containsString("等待真实预览")))
                 .andExpect(content().string(containsString("value=\"154\"")))
                 .andExpect(content().string(containsString("value=\"0.14\"")))
                 .andExpect(content().string(containsString("value=\"190\"")))
                 .andExpect(content().string(containsString("value=\"0.035\"")));
+    }
+
+    @Test
+    void shouldGenerateRealPreviewWithoutPersistingPresetChanges() throws Exception {
+        double beforePaddingRatio = requestFontSizeLayoutParamsResolver
+                .resolve(CopybookStyle.STANDARD, FontSizeLevel.SMALL)
+                .standardPreset()
+                .paddingRatio();
+
+        mockMvc.perform(post("/font-size-config/preview")
+                        .param("previewText", "你你你你你你你你你你你你你你你你你你你你你你你你你你你你你你")
+                        .param("previewPracticeMode", "TRACE")
+                        .param("standardPresets[0].fontSizeLevel", "SMALL")
+                        .param("standardPresets[0].cellSize", "320")
+                        .param("standardPresets[0].paddingRatio", "0.07")
+                        .param("standardPresets[1].fontSizeLevel", "MEDIUM")
+                        .param("standardPresets[1].cellSize", "180")
+                        .param("standardPresets[1].paddingRatio", "0.14")
+                        .param("standardPresets[2].fontSizeLevel", "LARGE")
+                        .param("standardPresets[2].cellSize", "206")
+                        .param("standardPresets[2].paddingRatio", "0.13")
+                        .param("compactPresets[0].fontSizeLevel", "SMALL")
+                        .param("compactPresets[0].glyphHeight", "165")
+                        .param("compactPresets[0].targetGlyphHeight", "130")
+                        .param("compactPresets[0].lineSpacing", "14")
+                        .param("compactPresets[0].glyphSpacing", "8")
+                        .param("compactPresets[0].latinInnerSpacingAdjust", "-5")
+                        .param("compactPresets[0].verticalAlignOffsetRatio", "0.03")
+                        .param("compactPresets[1].fontSizeLevel", "MEDIUM")
+                        .param("compactPresets[1].glyphHeight", "280")
+                        .param("compactPresets[1].targetGlyphHeight", "220")
+                        .param("compactPresets[1].lineSpacing", "35")
+                        .param("compactPresets[1].glyphSpacing", "16")
+                        .param("compactPresets[1].latinInnerSpacingAdjust", "-5")
+                        .param("compactPresets[1].verticalAlignOffsetRatio", "0.08")
+                        .param("compactPresets[2].fontSizeLevel", "LARGE")
+                        .param("compactPresets[2].glyphHeight", "215")
+                        .param("compactPresets[2].targetGlyphHeight", "170")
+                        .param("compactPresets[2].lineSpacing", "23")
+                        .param("compactPresets[2].glyphSpacing", "12")
+                        .param("compactPresets[2].latinInnerSpacingAdjust", "-5")
+                        .param("compactPresets[2].verticalAlignOffsetRatio", "0.04"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("font-size-config"))
+                .andExpect(content().string(containsString("真实预览已刷新")))
+                .andExpect(content().string(containsString("/generated/preview/")))
+                .andExpect(content().string(containsString("STANDARD 真实预览")))
+                .andExpect(content().string(containsString("COMPACT 真实预览")));
+
+        double afterPaddingRatio = requestFontSizeLayoutParamsResolver
+                .resolve(CopybookStyle.STANDARD, FontSizeLevel.SMALL)
+                .standardPreset()
+                .paddingRatio();
+
+        assertEquals(beforePaddingRatio, afterPaddingRatio);
     }
 
     @Test
