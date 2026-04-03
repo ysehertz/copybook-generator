@@ -242,6 +242,122 @@
             box-shadow: 0 0 0 4px rgba(138, 77, 47, 0.12);
         }
 
+        .preview-section {
+            margin-top: 26px;
+            padding-top: 24px;
+            border-top: 1px solid rgba(197, 179, 150, 0.5);
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .preview-card {
+            padding: 20px;
+            border-radius: var(--radius-md);
+            border: 1px solid rgba(145, 123, 96, 0.18);
+            background: linear-gradient(180deg, rgba(255, 251, 245, 0.95), rgba(255, 255, 255, 0.92));
+        }
+
+        .preview-card h3 {
+            margin-bottom: 6px;
+        }
+
+        .preview-card p {
+            color: var(--muted);
+            line-height: 1.7;
+        }
+
+        .preview-levels {
+            display: grid;
+            gap: 14px;
+            margin-top: 16px;
+        }
+
+        .preview-level {
+            display: grid;
+            gap: 10px;
+            padding: 14px;
+            border-radius: var(--radius-sm);
+            border: 1px solid rgba(145, 123, 96, 0.14);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .preview-level-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .preview-caption {
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .standard-preview-box {
+            position: relative;
+            display: grid;
+            place-items: center;
+            width: 100%;
+            min-height: 140px;
+            overflow: hidden;
+            border-radius: var(--radius-sm);
+            background:
+                    linear-gradient(rgba(197, 179, 150, 0.45), rgba(197, 179, 150, 0.45)) center/1px 100% no-repeat,
+                    linear-gradient(90deg, rgba(197, 179, 150, 0.45), rgba(197, 179, 150, 0.45)) center/100% 1px no-repeat,
+                    linear-gradient(135deg, transparent calc(50% - 0.5px), rgba(197, 179, 150, 0.28) calc(50% - 0.5px), rgba(197, 179, 150, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+                    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(197, 179, 150, 0.28) calc(50% - 0.5px), rgba(197, 179, 150, 0.28) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+                    linear-gradient(180deg, rgba(255, 249, 241, 0.96), rgba(252, 247, 239, 0.9));
+        }
+
+        .standard-preview-cell {
+            display: grid;
+            place-items: center;
+            border: 2px solid rgba(138, 77, 47, 0.38);
+            background: rgba(255, 255, 255, 0.74);
+            color: var(--primary);
+            font-weight: 700;
+            transition: width 120ms ease, height 120ms ease, font-size 120ms ease;
+        }
+
+        .compact-preview-box {
+            display: grid;
+            gap: 10px;
+            padding: 12px 0;
+            border-radius: var(--radius-sm);
+            background: linear-gradient(180deg, rgba(255, 249, 241, 0.96), rgba(252, 247, 239, 0.9));
+            overflow: hidden;
+        }
+
+        .compact-preview-line {
+            position: relative;
+            width: 100%;
+            border-bottom: 2px solid rgba(197, 179, 150, 0.72);
+            transition: height 120ms ease;
+        }
+
+        .compact-preview-glyphs {
+            position: absolute;
+            left: 14px;
+            right: 14px;
+            bottom: 0;
+            display: flex;
+            align-items: flex-end;
+            color: var(--primary);
+            font-weight: 700;
+            white-space: nowrap;
+            transition: gap 120ms ease, transform 120ms ease, font-size 120ms ease, letter-spacing 120ms ease;
+        }
+
+        .preview-metrics {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
         .field-error {
             color: var(--danger);
         }
@@ -274,6 +390,10 @@
             .hero,
             .panel {
                 padding: 20px;
+            }
+
+            .preview-grid {
+                grid-template-columns: 1fr;
             }
 
             .panel-heading,
@@ -320,7 +440,7 @@
 
                 <section class="preset-section">
                     <h3>STANDARD</h3>
-                    <p class="section-help">至少维护 `cellSize` 与 `paddingRatio`，保持 `SMALL / MEDIUM / LARGE` 语义不变。</p>
+                    <p class="section-help">维护格子尺寸与格内留白比例，保持 `SMALL / MEDIUM / LARGE` 三档语义不变。</p>
                     <div class="preset-grid">
                         <article class="preset-card"
                                  th:each="preset, stat : *{standardPresets}">
@@ -328,22 +448,28 @@
                                 <div>
                                     <span class="level-chip" th:text="${preset.fontSizeLevel}"></span>
                                 </div>
-                                <span class="field-hint">经典田字格</span>
+                                <span class="field-hint">经典田字格参数</span>
                             </div>
                             <input type="hidden" th:field="*{standardPresets[__${stat.index}__].fontSizeLevel}">
                             <div class="field-grid">
                                 <div class="field-group">
-                                    <label>cellSize</label>
+                                    <label>格子尺寸</label>
                                     <input type="number"
+                                           data-preview-style="standard"
+                                           data-preview-field="cellSize"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
                                            th:field="*{standardPresets[__${stat.index}__].cellSize}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('standardPresets[' + stat.index + '].cellSize')}"
                                          th:errors="*{standardPresets[__${stat.index}__].cellSize}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>paddingRatio</label>
+                                    <label>格内留白比例</label>
                                     <input type="number"
                                            step="0.01"
+                                           data-preview-style="standard"
+                                           data-preview-field="paddingRatio"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
                                            th:field="*{standardPresets[__${stat.index}__].paddingRatio}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('standardPresets[' + stat.index + '].paddingRatio')}"
@@ -356,7 +482,7 @@
 
                 <section class="preset-section">
                     <h3>COMPACT</h3>
-                    <p class="section-help">维护横线格的高度、目标字高、字距、行距和垂直对齐比例。</p>
+                    <p class="section-help">维护横线格的字框高度、目标字高、字间距、行间距与垂直下移比例。</p>
                     <div class="preset-grid">
                         <article class="preset-card"
                                  th:each="preset, stat : *{compactPresets}">
@@ -364,54 +490,175 @@
                                 <div>
                                     <span class="level-chip" th:text="${preset.fontSizeLevel}"></span>
                                 </div>
-                                <span class="field-hint">紧凑横线格</span>
+                                <span class="field-hint">紧凑横线格参数</span>
                             </div>
                             <input type="hidden" th:field="*{compactPresets[__${stat.index}__].fontSizeLevel}">
                             <div class="field-grid">
                                 <div class="field-group">
-                                    <label>glyphHeight</label>
-                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].glyphHeight}">
+                                    <label>字框高度</label>
+                                    <input type="number"
+                                           data-preview-style="compact"
+                                           data-preview-field="glyphHeight"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
+                                           th:field="*{compactPresets[__${stat.index}__].glyphHeight}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].glyphHeight')}"
                                          th:errors="*{compactPresets[__${stat.index}__].glyphHeight}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>targetGlyphHeight</label>
-                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].targetGlyphHeight}">
+                                    <label>目标字高</label>
+                                    <input type="number"
+                                           data-preview-style="compact"
+                                           data-preview-field="targetGlyphHeight"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
+                                           th:field="*{compactPresets[__${stat.index}__].targetGlyphHeight}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].targetGlyphHeight')}"
                                          th:errors="*{compactPresets[__${stat.index}__].targetGlyphHeight}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>lineSpacing</label>
-                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].lineSpacing}">
+                                    <label>行间距</label>
+                                    <input type="number"
+                                           data-preview-style="compact"
+                                           data-preview-field="lineSpacing"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
+                                           th:field="*{compactPresets[__${stat.index}__].lineSpacing}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].lineSpacing')}"
                                          th:errors="*{compactPresets[__${stat.index}__].lineSpacing}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>glyphSpacing</label>
-                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].glyphSpacing}">
+                                    <label>字间距</label>
+                                    <input type="number"
+                                           data-preview-style="compact"
+                                           data-preview-field="glyphSpacing"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
+                                           th:field="*{compactPresets[__${stat.index}__].glyphSpacing}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].glyphSpacing')}"
                                          th:errors="*{compactPresets[__${stat.index}__].glyphSpacing}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>latinInnerSpacingAdjust</label>
-                                    <input type="number" th:field="*{compactPresets[__${stat.index}__].latinInnerSpacingAdjust}">
+                                    <label>西文内间距微调</label>
+                                    <input type="number"
+                                           data-preview-style="compact"
+                                           data-preview-field="latinInnerSpacingAdjust"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
+                                           th:field="*{compactPresets[__${stat.index}__].latinInnerSpacingAdjust}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].latinInnerSpacingAdjust')}"
                                          th:errors="*{compactPresets[__${stat.index}__].latinInnerSpacingAdjust}"></div>
                                 </div>
                                 <div class="field-group">
-                                    <label>verticalAlignOffsetRatio</label>
+                                    <label>垂直下移比例</label>
                                     <input type="number"
                                            step="0.005"
+                                           data-preview-style="compact"
+                                           data-preview-field="verticalAlignOffsetRatio"
+                                           th:attr="data-preview-level=${preset.fontSizeLevel}"
                                            th:field="*{compactPresets[__${stat.index}__].verticalAlignOffsetRatio}">
                                     <div class="field-error"
                                          th:if="${#fields.hasErrors('compactPresets[' + stat.index + '].verticalAlignOffsetRatio')}"
                                          th:errors="*{compactPresets[__${stat.index}__].verticalAlignOffsetRatio}"></div>
                                 </div>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="preview-section">
+                    <div class="panel-heading">
+                        <div>
+                            <h2>实时预览</h2>
+                            <p>输入数值后会立即刷新示意，不需要先保存。预览用于观察参数变化趋势，不替代最终生成结果。</p>
+                        </div>
+                        <span class="muted-note">双样式同步预览三档差异</span>
+                    </div>
+
+                    <div class="preview-grid">
+                        <article class="preview-card">
+                            <h3>STANDARD 预览</h3>
+                            <p>根据格子尺寸与格内留白比例，展示田字格中的即时大小变化。</p>
+                            <div class="preview-levels">
+                                <section class="preview-level" data-preview-target="standard" data-preview-level="SMALL">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">SMALL</span>
+                                        <span class="preview-caption" data-preview-text="standard-caption">格子尺寸 154 / 留白比例 0.15</span>
+                                    </div>
+                                    <div class="standard-preview-box">
+                                        <div class="standard-preview-cell" data-preview-node="standard-cell">永</div>
+                                    </div>
+                                </section>
+                                <section class="preview-level" data-preview-target="standard" data-preview-level="MEDIUM">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">MEDIUM</span>
+                                        <span class="preview-caption" data-preview-text="standard-caption">格子尺寸 180 / 留白比例 0.14</span>
+                                    </div>
+                                    <div class="standard-preview-box">
+                                        <div class="standard-preview-cell" data-preview-node="standard-cell">永</div>
+                                    </div>
+                                </section>
+                                <section class="preview-level" data-preview-target="standard" data-preview-level="LARGE">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">LARGE</span>
+                                        <span class="preview-caption" data-preview-text="standard-caption">格子尺寸 206 / 留白比例 0.13</span>
+                                    </div>
+                                    <div class="standard-preview-box">
+                                        <div class="standard-preview-cell" data-preview-node="standard-cell">永</div>
+                                    </div>
+                                </section>
+                            </div>
+                        </article>
+
+                        <article class="preview-card">
+                            <h3>COMPACT 预览</h3>
+                            <p>根据字框高度、目标字高、字间距、行间距与垂直下移比例，展示横线格的即时变化。</p>
+                            <div class="preview-levels">
+                                <section class="preview-level" data-preview-target="compact" data-preview-level="SMALL">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">SMALL</span>
+                                        <span class="preview-caption" data-preview-text="compact-caption">字框高度 165 / 目标字高 130 / 行间距 14</span>
+                                    </div>
+                                    <div class="compact-preview-box">
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                    </div>
+                                    <div class="preview-metrics" data-preview-text="compact-metrics">字间距 8 / 西文内间距微调 -5 / 垂直下移比例 0.03</div>
+                                </section>
+                                <section class="preview-level" data-preview-target="compact" data-preview-level="MEDIUM">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">MEDIUM</span>
+                                        <span class="preview-caption" data-preview-text="compact-caption">字框高度 190 / 目标字高 150 / 行间距 18</span>
+                                    </div>
+                                    <div class="compact-preview-box">
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                    </div>
+                                    <div class="preview-metrics" data-preview-text="compact-metrics">字间距 10 / 西文内间距微调 -5 / 垂直下移比例 0.035</div>
+                                </section>
+                                <section class="preview-level" data-preview-target="compact" data-preview-level="LARGE">
+                                    <div class="preview-level-header">
+                                        <span class="level-chip">LARGE</span>
+                                        <span class="preview-caption" data-preview-text="compact-caption">字框高度 215 / 目标字高 170 / 行间距 23</span>
+                                    </div>
+                                    <div class="compact-preview-box">
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                        <div class="compact-preview-line">
+                                            <div class="compact-preview-glyphs" data-preview-node="compact-glyphs">春 春 A B</div>
+                                        </div>
+                                    </div>
+                                    <div class="preview-metrics" data-preview-text="compact-metrics">字间距 12 / 西文内间距微调 -5 / 垂直下移比例 0.04</div>
+                                </section>
                             </div>
                         </article>
                     </div>
@@ -425,5 +672,110 @@
         </section>
     </section>
 </main>
+<script>
+    (() => {
+        const PREVIEW_LEVELS = ["SMALL", "MEDIUM", "LARGE"];
+
+        function parseField(style, level, field) {
+            const selector = `[data-preview-style="${style}"][data-preview-level="${level}"][data-preview-field="${field}"]`;
+            const input = document.querySelector(selector);
+            if (!input) {
+                return null;
+            }
+            const value = Number.parseFloat(input.value);
+            return Number.isFinite(value) ? value : null;
+        }
+
+        function clamp(value, min, max) {
+            return Math.min(max, Math.max(min, value));
+        }
+
+        function updateStandard(level) {
+            const preview = document.querySelector(`[data-preview-target="standard"][data-preview-level="${level}"]`);
+            if (!preview) {
+                return;
+            }
+            const cellSize = parseField("standard", level, "cellSize");
+            const paddingRatio = parseField("standard", level, "paddingRatio");
+            if (cellSize === null || paddingRatio === null) {
+                return;
+            }
+
+            const scaledCell = clamp(cellSize * 0.42, 58, 104);
+            const glyphScale = clamp(1 - (paddingRatio * 2), 0.2, 0.95);
+            const glyphSize = Math.round(scaledCell * glyphScale);
+            const cell = preview.querySelector('[data-preview-node="standard-cell"]');
+            const caption = preview.querySelector('[data-preview-text="standard-caption"]');
+            if (!cell || !caption) {
+                return;
+            }
+
+            cell.style.width = `${scaledCell}px`;
+            cell.style.height = `${scaledCell}px`;
+            cell.style.fontSize = `${glyphSize}px`;
+            caption.textContent = `格子尺寸 ${Math.round(cellSize)} / 留白比例 ${paddingRatio.toFixed(2)}`;
+        }
+
+        function updateCompact(level) {
+            const preview = document.querySelector(`[data-preview-target="compact"][data-preview-level="${level}"]`);
+            if (!preview) {
+                return;
+            }
+
+            const glyphHeight = parseField("compact", level, "glyphHeight");
+            const targetGlyphHeight = parseField("compact", level, "targetGlyphHeight");
+            const lineSpacing = parseField("compact", level, "lineSpacing");
+            const glyphSpacing = parseField("compact", level, "glyphSpacing");
+            const latinInnerSpacingAdjust = parseField("compact", level, "latinInnerSpacingAdjust");
+            const verticalAlignOffsetRatio = parseField("compact", level, "verticalAlignOffsetRatio");
+            if ([glyphHeight, targetGlyphHeight, lineSpacing, glyphSpacing, latinInnerSpacingAdjust, verticalAlignOffsetRatio].some(value => value === null)) {
+                return;
+            }
+
+            const lineHeight = clamp(glyphHeight * 0.34, 48, 88);
+            const fontSize = clamp(targetGlyphHeight * 0.28, 24, 58);
+            const gap = clamp(glyphSpacing * 0.9, 4, 24);
+            const offset = clamp(verticalAlignOffsetRatio * lineHeight * 0.9, 0, 18);
+            const tracking = clamp(latinInnerSpacingAdjust * 0.12, -2.4, 2.4);
+            const caption = preview.querySelector('[data-preview-text="compact-caption"]');
+            const metrics = preview.querySelector('[data-preview-text="compact-metrics"]');
+            const lines = preview.querySelectorAll('.compact-preview-line');
+            const glyphs = preview.querySelectorAll('[data-preview-node="compact-glyphs"]');
+            if (!caption || !metrics) {
+                return;
+            }
+
+            lines.forEach((line, index) => {
+                line.style.height = `${lineHeight}px`;
+                if (index > 0) {
+                    line.style.marginTop = `${clamp(lineSpacing * 0.6, 0, 36)}px`;
+                }
+            });
+
+            glyphs.forEach((glyphRow) => {
+                glyphRow.style.gap = `${gap}px`;
+                glyphRow.style.fontSize = `${fontSize}px`;
+                glyphRow.style.transform = `translateY(${offset}px)`;
+                glyphRow.style.letterSpacing = `${tracking}px`;
+            });
+
+            caption.textContent = `字框高度 ${Math.round(glyphHeight)} / 目标字高 ${Math.round(targetGlyphHeight)} / 行间距 ${Math.round(lineSpacing)}`;
+            metrics.textContent = `字间距 ${Math.round(glyphSpacing)} / 西文内间距微调 ${Math.round(latinInnerSpacingAdjust)} / 垂直下移比例 ${verticalAlignOffsetRatio.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}`;
+        }
+
+        function updateAllPreviews() {
+            PREVIEW_LEVELS.forEach((level) => {
+                updateStandard(level);
+                updateCompact(level);
+            });
+        }
+
+        document.querySelectorAll('[data-preview-field]').forEach((input) => {
+            input.addEventListener('input', updateAllPreviews);
+        });
+
+        updateAllPreviews();
+    })();
+</script>
 </body>
 </html>
